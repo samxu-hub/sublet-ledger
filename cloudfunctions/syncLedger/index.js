@@ -8,6 +8,7 @@ const db = cloud.database();
 const _ = db.command;
 const WORKSPACES = 'sublet_sync_workspaces';
 const RECORDS = 'sublet_sync_records';
+const ACCOUNTS = 'sublet_sync_accounts';
 
 function makeRecordDocId(workspaceId, tableName, recordId) {
   return crypto
@@ -29,24 +30,47 @@ function createStore() {
       const res = await db.collection(WORKSPACES).where({ workspace_id: workspaceId }).limit(1).get();
       return (res.data && res.data[0]) || null;
     },
-    lockWorkspace: async function (workspaceId, tokenHash, now) {
+    lockWorkspace: async function (workspaceId, tokenHash, now, extra) {
       // 使用 workspaceId 作为文档 _id，利用主键唯一性避免双端首次并发同步产生重复工作区
+      const doc = Object.assign({
+        _id: workspaceId,
+        workspace_id: workspaceId,
+        tokenHash: tokenHash,
+        failed_auth_count: 0,
+        auth_locked_until: '',
+        created_at: now,
+        updated_at: now
+      }, extra || {});
       try {
-        await db.collection(WORKSPACES).add({
-          data: {
-            _id: workspaceId,
-            workspace_id: workspaceId,
-            tokenHash: tokenHash,
-            created_at: now,
-            updated_at: now
-          }
-        });
-        return { _id: workspaceId, workspace_id: workspaceId, tokenHash: tokenHash };
+        await db.collection(WORKSPACES).add({ data: doc });
+        return doc;
       } catch (e) {
         const existing = await this.getWorkspace(workspaceId);
         if (existing) return existing;
         throw e;
       }
+    },
+    updateWorkspace: async function (workspaceId, patch) {
+      const data = Object.assign({}, patch || {});
+      delete data._id;
+      await db.collection(WORKSPACES).doc(workspaceId).update({ data: data });
+      return this.getWorkspace(workspaceId);
+    },
+    getAccount: async function (openidHash) {
+      if (!openidHash) return null;
+      try {
+        const res = await db.collection(ACCOUNTS).doc(openidHash).get();
+        if (res && res.data) return res.data;
+      } catch (e) {
+        // not found
+      }
+      return null;
+    },
+    upsertAccount: async function (openidHash, record) {
+      const data = Object.assign({}, record || {}, { openid_hash: openidHash });
+      delete data._id;
+      await db.collection(ACCOUNTS).doc(openidHash).set({ data: data });
+      return Object.assign({ _id: openidHash }, data);
     },
     getRecord: async function (workspaceId, tableName, recordId) {
       const docId = makeRecordDocId(workspaceId, tableName, recordId);
@@ -139,9 +163,11 @@ function createStore() {
 
 exports.main = async function (event) {
   try {
+    const wxContext = cloud.getWXContext ? (cloud.getWXContext() || {}) : {};
     return await logic.handleAction(event || {}, {
       store: createStore(),
-      envToken: process.env.SYNC_TOKEN || ''
+      envToken: process.env.SYNC_TOKEN || '',
+      openid: wxContext.OPENID || ''
     });
   } catch (err) {
     return {

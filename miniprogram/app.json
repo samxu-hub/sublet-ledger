@@ -41,7 +41,8 @@
     "pages/maintenance/list/index",
     "pages/expense/list/index",
     "pages/marketing/hub/index",
-    "pages/contract/toolkit/index"
+    "pages/contract/toolkit/index",
+    "pages/account/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1677FF",

@@ -1,3 +1,4 @@
+const accountService = require('../../../services/accountService');
 const settingsService = require('../../../services/settingsService');
 const { probeEndpoints, probeWxCloud, syncNow } = require('../../../services/syncService');
 const { toast } = require('../../../utils/nav');
@@ -67,7 +68,7 @@ Page({
     this.loadSettings();
   },
   onEnabled: function (e) {
-    this.persist({ sync_enabled: !!e.detail.value });
+    this.persist({ sync_enabled: (function (v) { if (v) { const g = accountService.checkFeatureAccess('cloud_sync'); if (!g.allowed) { if (typeof wx !== 'undefined' && wx.showToast) wx.showToast({ title: '需升级专业版开启云同步', icon: 'none' }); return false; } } return v; })(!!e.detail.value) });
   },
   onProvider: function (e) {
     if (this.busy) return;

@@ -2,7 +2,7 @@ const crypto = require('crypto');
 
 // v0.6.1：与 Gemini v0.5.1 cloud-worker/src/index.js 保持同等的安全与同步保证
 const SERVICE_NAME = 'sublet-ledger-sync';
-const SERVICE_VERSION = '0.7.3';
+const SERVICE_VERSION = '0.8.0';
 const MAX_RECORDS_PER_PUSH = 200;
 const MAX_PAYLOAD_CHARS = 16 * 1024;
 const MAX_FIELD_CHARS = 4000;
@@ -13,6 +13,9 @@ const MAX_PULL_LIMIT = 100;
 const MAX_PULL_PAGES = 50;
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 const MIN_SYNC_TOKEN_LEN = 8;
+const MAX_AUTH_FAILURES = 5;
+const AUTH_LOCK_MS = 15 * 60 * 1000;
+const TIER_MAX_MEMBERS = { free: 1, pro: 2, vip: 8 };
 // 与 cloud-worker 完全一致
 const WORKSPACE_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
@@ -113,6 +116,48 @@ function tokensMatch(token, expectedHash) {
   return timingSafeEqualHex(hashToken(token), expectedHash);
 }
 
+function hashOpenId(openid) {
+  const raw = String(openid || '').trim();
+  if (!raw) return '';
+  return crypto.createHash('sha256').update('wx-openid:' + raw, 'utf8').digest('hex').slice(0, 32);
+}
+
+function resolveAccountTier(account, nowMs) {
+  const raw = account && account.tier ? String(account.tier) : 'free';
+  if (!TIER_MAX_MEMBERS[raw] || raw === 'free') return 'free';
+  if (account && account.expires_at) {
+    const expMs = Date.parse(String(account.expires_at));
+    const cur = nowMs == null ? Date.now() : nowMs;
+    if (isFinite(expMs) && expMs < cur) return 'free';
+  }
+  return raw;
+}
+
+function getTierMaxMembers(tierId) {
+  return TIER_MAX_MEMBERS[tierId] || 1;
+}
+
+function isMemberOfWorkspace(workspace, openidHash) {
+  if (!workspace || !openidHash) return false;
+  if (workspace.owner_openid_hash && workspace.owner_openid_hash === openidHash) return true;
+  const members = Array.isArray(workspace.members) ? workspace.members : [];
+  return members.some(function (m) {
+    return m && m.openid_hash === openidHash;
+  });
+}
+
+function sanitizeMemberList(workspace) {
+  const members = Array.isArray(workspace && workspace.members) ? workspace.members : [];
+  return members.map(function (m) {
+    return {
+      openid_hash: String(m.openid_hash || ''),
+      nickname: String(m.nickname || (m.role === 'owner' ? '主房东' : '共享成员')).slice(0, 24),
+      role: m.role === 'owner' ? 'owner' : 'member',
+      joined_at: String(m.joined_at || '')
+    };
+  });
+}
+
 function compareUpdatedAt(left, right) {
   const a = Date.parse(left);
   const b = Date.parse(right);
@@ -202,8 +247,10 @@ function normalizeRecord(item) {
 }
 
 async function authorize(store, event, envToken, options) {
+  const opts = options || {};
   const workspaceId = String((event && (event.workspaceId || event.workspace_id)) || '').trim();
   const syncToken = String((event && (event.syncToken || event.sync_token)) || '').trim();
+  const openidHash = opts.openid ? hashOpenId(opts.openid) : '';
   if (!workspaceId) {
     return { ok: false, result: fail('UNAUTHORIZED', '缺少工作区 ID') };
   }
@@ -217,22 +264,52 @@ async function authorize(store, event, envToken, options) {
     if (!tokensMatch(syncToken, hashToken(envToken))) {
       return { ok: false, result: fail('UNAUTHORIZED', '同步口令不正确') };
     }
-    return { ok: true, workspaceId: workspaceId, syncToken: syncToken };
+    return { ok: true, workspaceId: workspaceId, syncToken: syncToken, openidHash: openidHash };
   }
   const workspace = await store.getWorkspace(workspaceId);
   if (!workspace) {
-    if (options && options.allowCreate) {
+    if (opts.allowCreate) {
       if (syncToken.length < MIN_SYNC_TOKEN_LEN) {
         return { ok: false, result: fail('UNAUTHORIZED', '首次同步请设置至少 ' + MIN_SYNC_TOKEN_LEN + ' 位同步口令') };
       }
-      return { ok: true, workspaceId: workspaceId, syncToken: syncToken, create: true };
+      return { ok: true, workspaceId: workspaceId, syncToken: syncToken, create: true, openidHash: openidHash };
     }
     return { ok: false, result: fail('UNAUTHORIZED', '工作区尚未开通，请先成功同步一次') };
   }
+  // v0.8.0 暴力破解限流：连续 5 次口令错误锁定 15 分钟
+  const nowMs = Date.now();
+  if (workspace.auth_locked_until) {
+    const lockUntil = Date.parse(String(workspace.auth_locked_until));
+    if (isFinite(lockUntil) && lockUntil > nowMs) {
+      return { ok: false, result: fail('AUTH_LOCKED', '口令连续输错次数过多，已锁定 15 分钟，请稍后再试') };
+    }
+  }
   if (!tokensMatch(syncToken, workspace.tokenHash)) {
+    if (typeof store.updateWorkspace === 'function') {
+      const fails = (Number(workspace.failed_auth_count) || 0) + 1;
+      const patch = { failed_auth_count: fails, updated_at: nowIso() };
+      if (fails >= MAX_AUTH_FAILURES) {
+        patch.auth_locked_until = new Date(nowMs + AUTH_LOCK_MS).toISOString();
+      }
+      try { await store.updateWorkspace(workspaceId, patch); } catch (e) {}
+    }
     return { ok: false, result: fail('UNAUTHORIZED', '同步口令不正确') };
   }
-  return { ok: true, workspaceId: workspaceId, syncToken: syncToken };
+  if ((Number(workspace.failed_auth_count) || 0) > 0 && typeof store.updateWorkspace === 'function') {
+    try {
+      await store.updateWorkspace(workspaceId, { failed_auth_count: 0, auth_locked_until: '', updated_at: nowIso() });
+    } catch (e) {}
+  }
+  // v0.8.0 OpenID 账本强隔离：若工作区已绑定房东 OpenID，则仅授权成员可读写
+  if (!opts.skipMemberCheck && openidHash && workspace.owner_openid_hash) {
+    if (!isMemberOfWorkspace(workspace, openidHash)) {
+      return {
+        ok: false,
+        result: fail('FORBIDDEN', '该账本已开启房东账号隔离，请先在「房东账号与会员方案」加入家人共享账本')
+      };
+    }
+  }
+  return { ok: true, workspaceId: workspaceId, syncToken: syncToken, workspace: workspace, openidHash: openidHash };
 }
 
 async function handleHealth() {
@@ -245,16 +322,23 @@ async function handleHealth() {
   };
 }
 
-async function handlePush(store, event, envToken) {
+async function handlePush(store, event, envToken, openid) {
   if (eventTooLarge(event)) return fail('PAYLOAD_TOO_LARGE', '请求体超过大小上限');
-  const auth = await authorize(store, event, envToken, { allowCreate: true });
+  const auth = await authorize(store, event, envToken, { allowCreate: true, openid: openid });
   if (!auth.ok) return auth.result;
   const records = Array.isArray(event.records) ? event.records : null;
   if (!records) return fail('INVALID_BODY', 'records 必须是数组');
   if (records.length > MAX_RECORDS_PER_PUSH) return fail('PAYLOAD_TOO_LARGE', '单次推送记录过多');
 
   if (auth.create) {
-    await store.lockWorkspace(auth.workspaceId, hashToken(auth.syncToken), nowIso());
+    const createdAt = nowIso();
+    const extra = auth.openidHash
+      ? {
+          owner_openid_hash: auth.openidHash,
+          members: [{ openid_hash: auth.openidHash, nickname: String(event.nickname || '主房东').slice(0, 24), role: 'owner', joined_at: createdAt }]
+        }
+      : undefined;
+    await store.lockWorkspace(auth.workspaceId, hashToken(auth.syncToken), createdAt, extra);
   }
 
   const nowMs = Date.now();
@@ -366,8 +450,8 @@ async function pullPage(store, workspaceId, since, skip, limit) {
   return { rows: hasMore ? sorted.slice(0, limit) : sorted, hasMore: hasMore };
 }
 
-async function handlePull(store, event, envToken) {
-  const auth = await authorize(store, event, envToken, { allowCreate: false });
+async function handlePull(store, event, envToken, openid) {
+  const auth = await authorize(store, event, envToken, { allowCreate: false, openid: openid });
   if (!auth.ok) return auth.result;
   const since = String((event && event.since) || '').trim();
   const rawSkip = Number(event && event.skip);
@@ -418,15 +502,152 @@ async function handlePull(store, event, envToken) {
   };
 }
 
+
+async function handleAccountLogin(store, event, openid) {
+  const openidHash = hashOpenId(openid);
+  if (!openidHash) {
+    return fail('NO_OPENID', '无法获取微信身份，请在微信小程序云开发环境中登录');
+  }
+  const now = nowIso();
+  const nickname = String((event && event.nickname) || '房东本人').trim().slice(0, 24) || '房东本人';
+  const ownWorkspaceId = 'ws_' + openidHash.slice(0, 12);
+  let account = typeof store.getAccount === 'function' ? await store.getAccount(openidHash) : null;
+  if (!account) {
+    account = {
+      openid_hash: openidHash,
+      nickname: nickname,
+      tier: 'free',
+      expires_at: '',
+      own_workspace_id: ownWorkspaceId,
+      created_at: now,
+      updated_at: now
+    };
+    if (typeof store.upsertAccount === 'function') {
+      account = await store.upsertAccount(openidHash, account);
+    }
+  } else if (event && event.nickname && event.nickname !== account.nickname && typeof store.upsertAccount === 'function') {
+    account = await store.upsertAccount(openidHash, Object.assign({}, account, { nickname: nickname, updated_at: now }));
+  }
+  const effectiveTier = resolveAccountTier(account, Date.now());
+  const ownWs = await store.getWorkspace(account.own_workspace_id || ownWorkspaceId);
+  return {
+    ok: true,
+    account: {
+      openid_hash: openidHash,
+      nickname: account.nickname || nickname,
+      tier: effectiveTier,
+      raw_tier: account.tier || 'free',
+      expires_at: account.expires_at || '',
+      own_workspace_id: account.own_workspace_id || ownWorkspaceId,
+      max_members: getTierMaxMembers(effectiveTier),
+      role: 'owner'
+    },
+    members: ownWs ? sanitizeMemberList(ownWs) : []
+  };
+}
+
+async function handleWorkspaceJoin(store, event, envToken, openid) {
+  const openidHash = hashOpenId(openid);
+  if (!openidHash) return fail('NO_OPENID', '无法获取微信身份，无法加入共享账本');
+  const auth = await authorize(store, event, envToken, { allowCreate: false, openid: openid, skipMemberCheck: true });
+  if (!auth.ok) return auth.result;
+  const workspace = auth.workspace;
+  if (!workspace) return fail('NOT_FOUND', '目标共享账本不存在');
+  const now = nowIso();
+  const nickname = String((event && event.nickname) || '家人成员').trim().slice(0, 24) || '家人成员';
+  const members = Array.isArray(workspace.members) ? workspace.members.slice() : [];
+  if (isMemberOfWorkspace(workspace, openidHash)) {
+    return {
+      ok: true,
+      workspace_id: auth.workspaceId,
+      role: workspace.owner_openid_hash === openidHash ? 'owner' : 'member',
+      members: sanitizeMemberList(workspace)
+    };
+  }
+  // 检查主房东账号方案的共享人数上限（普通版 1 人 / 专业版 2 人 / VIP 8 人）
+  let ownerTier = 'free';
+  if (workspace.owner_openid_hash && typeof store.getAccount === 'function') {
+    const ownerAcc = await store.getAccount(workspace.owner_openid_hash);
+    ownerTier = resolveAccountTier(ownerAcc, Date.now());
+  }
+  const maxMembers = getTierMaxMembers(ownerTier);
+  if (members.length >= maxMembers) {
+    return fail(
+      'MEMBER_LIMIT_REACHED',
+      '该账本主房东当前方案最多支持 ' + maxMembers + ' 人共享（当前已有 ' + members.length + ' 人），请主房东升级至专业版或 VIP 旗舰版'
+    );
+  }
+  members.push({ openid_hash: openidHash, nickname: nickname, role: 'member', joined_at: now });
+  if (typeof store.updateWorkspace === 'function') {
+    await store.updateWorkspace(auth.workspaceId, { members: members, updated_at: now });
+  }
+  return {
+    ok: true,
+    workspace_id: auth.workspaceId,
+    role: 'member',
+    owner_tier: ownerTier,
+    max_members: maxMembers,
+    members: sanitizeMemberList({ members: members })
+  };
+}
+
+async function handleWorkspaceMembers(store, event, envToken, openid) {
+  const auth = await authorize(store, event, envToken, { allowCreate: false, openid: openid });
+  if (!auth.ok) return auth.result;
+  const workspace = auth.workspace;
+  let ownerTier = 'free';
+  if (workspace && workspace.owner_openid_hash && typeof store.getAccount === 'function') {
+    const ownerAcc = await store.getAccount(workspace.owner_openid_hash);
+    ownerTier = resolveAccountTier(ownerAcc, Date.now());
+  }
+  return {
+    ok: true,
+    workspace_id: auth.workspaceId,
+    owner_tier: ownerTier,
+    max_members: getTierMaxMembers(ownerTier),
+    members: sanitizeMemberList(workspace)
+  };
+}
+
+async function handleWorkspaceRemoveMember(store, event, envToken, openid) {
+  const openidHash = hashOpenId(openid);
+  if (!openidHash) return fail('NO_OPENID', '无法获取微信身份');
+  const auth = await authorize(store, event, envToken, { allowCreate: false, openid: openid });
+  if (!auth.ok) return auth.result;
+  const workspace = auth.workspace;
+  if (!workspace || workspace.owner_openid_hash !== openidHash) {
+    return fail('FORBIDDEN', '只有主房东可以移除共享成员');
+  }
+  const target = String((event && event.targetOpenIdHash) || '').trim();
+  if (!target) return fail('INVALID_BODY', '缺少要移除的成员标识');
+  if (target === openidHash) return fail('INVALID_BODY', '不能移除主房东本人');
+  const nextMembers = (Array.isArray(workspace.members) ? workspace.members : []).filter(function (m) {
+    return m && m.openid_hash !== target;
+  });
+  if (typeof store.updateWorkspace === 'function') {
+    await store.updateWorkspace(auth.workspaceId, { members: nextMembers, updated_at: nowIso() });
+  }
+  return {
+    ok: true,
+    workspace_id: auth.workspaceId,
+    members: sanitizeMemberList({ members: nextMembers })
+  };
+}
+
 async function handleAction(event, deps) {
   const action = String((event && event.action) || '').trim();
   const store = deps && deps.store;
   const envToken = (deps && deps.envToken) || '';
+  const openid = (deps && deps.openid) || '';
   if (action === 'health') return handleHealth();
   if (!store) return fail('STORE_UNAVAILABLE', '云数据库未就绪');
-  if (action === 'push') return handlePush(store, event || {}, envToken);
-  if (action === 'pull') return handlePull(store, event || {}, envToken);
-  return fail('INVALID_ACTION', 'action 仅支持 health、push、pull');
+  if (action === 'push') return handlePush(store, event || {}, envToken, openid);
+  if (action === 'pull') return handlePull(store, event || {}, envToken, openid);
+  if (action === 'account.login') return handleAccountLogin(store, event || {}, openid);
+  if (action === 'workspace.join') return handleWorkspaceJoin(store, event || {}, envToken, openid);
+  if (action === 'workspace.members') return handleWorkspaceMembers(store, event || {}, envToken, openid);
+  if (action === 'workspace.removeMember') return handleWorkspaceRemoveMember(store, event || {}, envToken, openid);
+  return fail('INVALID_ACTION', '不支持的 action');
 }
 
 module.exports = {
@@ -439,6 +660,11 @@ module.exports = {
   WORKSPACE_ID_RE,
   isSafeWorkspaceId,
   hashToken,
+  hashOpenId,
+  resolveAccountTier,
+  getTierMaxMembers,
+  TIER_MAX_MEMBERS,
+  MAX_AUTH_FAILURES,
   tokensMatch,
   sanitizePayload,
   compareUpdatedAt,

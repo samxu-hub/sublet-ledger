@@ -146,6 +146,10 @@ require('./sync.test.js').run()
     console.log('\n--- v0.7.0 AI suite tests ---');
     return require('./v070-ai-suite.test.js').run();
   })
+  .then(function () {
+    console.log('\n--- v0.8.0 account & tier tests ---');
+    return require('./v080-account-tier.test.js').run();
+  })
   .catch(function (err) {
     console.error(err && err.stack ? err.stack : err);
     process.exit(1);

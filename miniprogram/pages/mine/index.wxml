@@ -1,6 +1,9 @@
 <view class="page page-tab">
   <view class="card" style="background:linear-gradient(135deg,#1677ff 0%,#2f8cff 100%); color:#fff;">
-    <view class="title" style="color:#fff;">我的账本</view>
+    <view class="row" bindtap="account">
+      <view class="title" style="color:#fff;">{{account_nickname || '我的账本'}}</view>
+      <text class="tag" style="background:rgba(255,255,255,0.22); color:#fff;">{{tier_badge}} ›</text>
+    </view>
     <view style="opacity:.9; margin-top:8rpx;">最近备份：{{last_backup_at || '尚未备份'}}</view>
     <view wx:if="{{demo_mode}}" style="opacity:.9;">当前为模拟演示数据</view>
     <view class="hero-metrics" style="margin-top:20rpx;">
@@ -10,6 +13,11 @@
     </view>
   </view>
   <view class="list-group">
+    <view class="list-cell" bindtap="account">
+      <view class="cell-icon qi-orange">号</view>
+      <view class="cell-main"><view class="title">房东账号与会员方案</view><view class="muted">{{tier_name}} · 微信多账号隔离与家人双机共享</view></view>
+      <text class="chevron">›</text>
+    </view>
     <view class="list-cell" bindtap="stats">
       <view class="cell-icon qi-purple">利</view>
       <view class="cell-main"><view class="title">利润统计</view><view class="muted">现金流与摊销毛利</view></view>

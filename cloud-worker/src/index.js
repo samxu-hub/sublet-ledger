@@ -1,5 +1,5 @@
 const SERVICE_NAME = 'sublet-ledger-sync';
-const SERVICE_VERSION = '0.7.3';
+const SERVICE_VERSION = '0.8.0';
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_RECORDS_PER_PUSH = 500;
 const MAX_PAYLOAD_CHARS = 16 * 1024;

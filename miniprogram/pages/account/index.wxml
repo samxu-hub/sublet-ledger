@@ -1,0 +1,118 @@
+<view class="page" wx:if="{{state}}">
+  <!-- 顶部房东身份与方案卡片 -->
+  <view class="card acct-hero {{state.effective_tier === 'vip' ? 'acct-hero-vip' : state.effective_tier === 'pro' ? 'acct-hero-pro' : ''}}">
+    <view class="row">
+      <view>
+        <view class="acct-name">{{state.nickname}}</view>
+        <view class="acct-id">账号标识：{{state.logged_in ? state.masked_id : '本地访客（未绑定微信）'}}</view>
+      </view>
+      <text class="acct-badge {{state.effective_tier === 'vip' ? 'acct-badge-vip' : ''}}">{{state.tier_config.badge}}</text>
+    </view>
+    <view class="acct-sub" wx:if="{{state.expires_at}}">
+      {{state.expired ? '会员已过期，当前按普通版运行' : '有效期至：' + state.expires_at}}
+    </view>
+    <view class="acct-sub" wx:else>
+      {{state.tier_config.tagline}}
+    </view>
+    <view class="row" style="margin-top:22rpx;">
+      <view class="btn btn-sm acct-login-btn" style="flex:1;" bindtap="onWeChatLogin">
+        {{logging_in ? '登录中…' : (state.logged_in ? '刷新微信账号权限' : '微信一键登录并隔离账本')}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 权限模式开关与当前配额用量 -->
+  <view class="card">
+    <view class="row">
+      <view>
+        <view class="title">房东账号权限模式</view>
+        <view class="muted">开启后按当前方案限制房源、房间、云同步与共享人数</view>
+      </view>
+      <switch checked="{{state.account_mode_enabled}}" color="#1677ff" bindchange="onToggleMode" />
+    </view>
+
+    <view class="quota-box">
+      <view class="quota-row">
+        <text class="muted">房源数量</text>
+        <text class="title-sm">{{state.property_count}} / {{prop_limit_text}}</text>
+      </view>
+      <view class="progress">
+        <view class="progress-bar {{prop_pct >= 100 ? 'overdue' : ''}}" style="width: {{prop_pct}}%;"></view>
+      </view>
+
+      <view class="quota-row" style="margin-top:16rpx;">
+        <text class="muted">房间数量</text>
+        <text class="title-sm">{{state.room_count}} / {{room_limit_text}}</text>
+      </view>
+      <view class="progress">
+        <view class="progress-bar {{room_pct >= 100 ? 'overdue' : ''}}" style="width: {{room_pct}}%;"></view>
+      </view>
+
+      <view class="quota-row" style="margin-top:16rpx;">
+        <text class="muted">共享成员上限</text>
+        <text class="title-sm">{{state.member_count}} / {{state.tier_config.max_members}} 人</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 三档会员方案对比与测试切换 -->
+  <view class="section-title">三档房东方案权限对比</view>
+  <view class="card tier-card {{state.effective_tier === item.id ? 'tier-card-on' : ''}}" wx:for="{{state.all_tiers}}" wx:key="id">
+    <view class="row">
+      <view>
+        <view class="title">{{item.name}}</view>
+        <view class="muted">{{item.tagline}}</view>
+      </view>
+      <text class="tag {{item.id === 'vip' ? 'tag-warn' : item.id === 'pro' ? 'tag-info' : 'tag-vacant'}}">
+        {{state.effective_tier === item.id ? '当前方案' : item.price_label}}
+      </text>
+    </view>
+    <view class="tier-list">
+      <view class="tier-li" wx:for="{{item.highlights}}" wx:for-item="line" wx:key="*this">· {{line}}</view>
+    </view>
+    <view class="row" style="margin-top:18rpx;" wx:if="{{state.effective_tier !== item.id}}">
+      <view class="btn btn-sm {{item.id === 'vip' ? 'btn-warn' : 'btn-ghost'}}" style="flex:1;" data-tier="{{item.id}}" bindtap="onPreviewTier">
+        切换体验「{{item.name}}」
+      </view>
+    </view>
+  </view>
+
+  <!-- 家人 / 合伙人双机共享账本 -->
+  <view class="section-title">家人 / 合伙人双机共享</view>
+  <view class="card">
+    <view class="row">
+      <view>
+        <view class="title">当前工作区 ID</view>
+        <view class="muted">{{state.active_workspace_id || '尚未绑定'}}</view>
+      </view>
+      <view class="btn btn-ghost btn-sm" bindtap="onCopyWorkspace">复制 ID</view>
+    </view>
+    <view class="muted" style="margin-top:12rpx;">
+      不同微信号登录会自动分配专属工作区互不可见；如需夫妻或合伙人共用同一本账，将上方工作区 ID 与 8 位以上同步口令发给对方，在下方加入即可。
+    </view>
+
+    <view class="field" style="margin-top:20rpx;">
+      <text class="label">加入他人共享账本 · 工作区 ID</text>
+      <input class="input" value="{{join_workspace_id}}" placeholder="例如：ws_8f3a1c2d9e04" data-k="join_workspace_id" bindinput="onInput" />
+    </view>
+    <view class="field">
+      <text class="label">共享同步口令（至少 8 位）</text>
+      <input class="input" password value="{{join_token}}" placeholder="输入主房东提供的同步口令" data-k="join_token" bindinput="onInput" />
+    </view>
+    <view class="row" style="margin-top:16rpx;">
+      <view class="btn btn-primary btn-sm" style="flex:1;" bindtap="onJoinWorkspace">{{joining ? '验证中…' : '验证口令并加入共享账本'}}</view>
+      <view class="btn btn-ghost btn-sm" bindtap="onRefreshMembers">刷新成员</view>
+    </view>
+
+    <view wx:if="{{state.members.length}}" style="margin-top:20rpx;">
+      <view class="title-sm" style="margin-bottom:8rpx;">已授权共享成员（{{state.members.length}} / {{state.tier_config.max_members}}）</view>
+      <view class="kv" wx:for="{{state.members}}" wx:key="openid_hash">
+        <view>
+          <text class="title-sm">{{item.nickname}}</text>
+          <text class="tag {{item.role === 'owner' ? 'tag-info' : 'tag-ok'}}" style="margin-left:10rpx;">{{item.role === 'owner' ? '主房东' : '共享成员'}}</text>
+        </view>
+        <view wx:if="{{item.role !== 'owner' && state.role === 'owner'}}" class="btn btn-text-danger btn-sm" data-hash="{{item.openid_hash}}" bindtap="onRemoveMember">移除</view>
+      </view>
+    </view>
+  </view>
+</view>

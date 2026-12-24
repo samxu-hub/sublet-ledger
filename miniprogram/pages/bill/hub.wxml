@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page page-tab">
   <view class="seg">
     <view class="seg-item {{tab === 'receivable' ? 'seg-on' : ''}}" data-v="receivable" bindtap="setTab">租客应收</view>
     <view class="seg-item {{tab === 'payable' ? 'seg-on' : ''}}" data-v="payable" bindtap="setTab">原房东应付</view>

@@ -27,7 +27,7 @@
     <view style="margin-top:12rpx;">
       <text class="chip" wx:for="{{examples}}" wx:key="*this" data-text="{{item}}" bindtap="useExample">{{item}}</text>
     </view>
-    <view class="muted" bindtap="goAiSettings">想识别得更灵活，可以开启免费云端 AI ›</view>
+    <view class="link-hint" bindtap="goAiSettings">想识别得更灵活？开启免费云端 AI ›</view>
   </view>
 
   <view class="card" wx:if="{{draft_type}}">

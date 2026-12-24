@@ -16,14 +16,15 @@
 2. 确认 AppID 是 `touristappid`。
 3. 点顶部「云开发」，确认当前环境是 `your-cloud-env-id`。
 
-## 2. 新建两个集合
+## 2. 新建三个集合
 
 在云开发控制台 → 数据库中新建：
 
 1. `sublet_sync_workspaces`
 2. `sublet_sync_records`
+3. `sublet_sync_accounts`（v0.8.0 新增：房东账号、会员档位与共享成员）
 
-两个集合的权限都设为：
+三个集合的权限都设为：
 
 - **仅管理端可读写**
 - 或「所有用户不可读写」

@@ -4,3 +4,7 @@
 .voice-entry {
   margin-bottom: 20rpx;
 }
+
+/* v0.7.4 排版精修：批量抄表顶部卡片与输入对齐 */
+.card .title { margin-bottom: 10rpx; }
+.meter-row, .row { gap: 12rpx; }

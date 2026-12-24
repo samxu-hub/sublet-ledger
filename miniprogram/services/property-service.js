@@ -1,5 +1,6 @@
 const db = require('../storage/db');
 const { loadSnapshot, alive } = require('./snapshot');
+const accountService = require('./accountService');
 
 function listProperties() {
   const snapshot = loadSnapshot();
@@ -45,6 +46,7 @@ function saveProperty(input) {
   if (!String(input.name || '').trim()) throw new Error('请填写房源名称');
   const existing = input.id ? db.get('properties', input.id) : null;
   const isNew = !existing;
+  if (isNew) accountService.assertCanAddProperty();
   const property = db.upsert('properties', {
     id: input.id,
     name: String(input.name).trim(),
@@ -89,6 +91,7 @@ function saveProperty(input) {
 function saveRoom(input) {
   if (!String(input.name || '').trim()) throw new Error('请填写房间名称');
   const existing = input.id ? db.get('rooms', input.id) : null;
+  if (!existing) accountService.assertCanAddRoom();
   return db.upsert('rooms', {
     id: input.id,
     property_id: input.property_id || (existing ? existing.property_id : ''),

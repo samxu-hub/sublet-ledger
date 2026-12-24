@@ -1,0 +1,85 @@
+.acct-hero {
+  background: linear-gradient(145deg, #1359c7 0%, #1677ff 55%, #3b93ff 100%);
+  color: #ffffff;
+  border: none;
+}
+
+.acct-hero-pro {
+  background: linear-gradient(145deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%);
+}
+
+.acct-hero-vip {
+  background: linear-gradient(145deg, #1e293b 0%, #334155 60%, #475569 100%);
+}
+
+.acct-name {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.acct-id {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.acct-sub {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.acct-badge {
+  display: inline-block;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.acct-badge-vip {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  color: #1e293b;
+}
+
+.acct-login-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1rpx solid rgba(255, 255, 255, 0.35);
+}
+
+.quota-box {
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #f1f5f9;
+}
+
+.quota-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tier-card {
+  border: 2rpx solid #edf1f7;
+}
+
+.tier-card-on {
+  border-color: #1677ff;
+  background: #f8fbff;
+}
+
+.tier-list {
+  margin-top: 14rpx;
+}
+
+.tier-li {
+  font-size: 25rpx;
+  line-height: 1.65;
+  color: #334155;
+}

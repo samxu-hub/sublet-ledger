@@ -1,3 +1,8 @@
 .grid-2 .card {
   margin-bottom: 16rpx;
 }
+
+/* v0.7.4 排版精修：经营报表条形图与明细行间距 */
+.bar-row { margin-top: 16rpx; padding: 6rpx 0; }
+.bar-track { height: 18rpx; border-radius: 999rpx; overflow: hidden; }
+.row { gap: 12rpx; }

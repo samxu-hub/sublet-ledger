@@ -36,7 +36,7 @@ const COLLECTIONS_ADDED_V070 = [
 
 const META_KEY = 'db.meta';
 const SCHEMA_VERSION = '1.0.0';
-const APP_VERSION = '0.7.3';
+const APP_VERSION = '0.8.0';
 
 function collectionKey(name) {
   return 'db.' + name;

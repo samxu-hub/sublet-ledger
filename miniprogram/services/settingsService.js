@@ -36,6 +36,21 @@ const PET_DEFAULTS = {
 // v0.7.0 云端 AI：默认关闭。这里只列微信「小程序成长计划」赠送额度可以抵扣的模型，
 // 其他模型（如 deepseek-v3、hunyuan-turbos）不消耗赠送额度，选了可能走套餐计费，因此不开放。
 const AI_MODELS = ['deepseek-v4.1-flash', 'hy4-flash', 'hy4'];
+
+const ACCOUNT_TIERS = ['free', 'pro', 'vip'];
+const ACCOUNT_ROLES = ['owner', 'member'];
+const ACCOUNT_DEFAULTS = {
+  account_mode_enabled: false,
+  account_logged_in: false,
+  account_openid_hash: '',
+  account_nickname: '房东本人',
+  account_tier: 'free',
+  account_expires_at: '',
+  account_own_workspace_id: '',
+  account_role: 'owner',
+  account_members: []
+};
+
 const AI_DEFAULTS = {
   ai_cloud_enabled: false,
   ai_model: 'deepseek-v4.1-flash'
@@ -95,6 +110,15 @@ function normalizeSettings(input) {
     : PET_DEFAULTS.pet_assistant_active;
   settings.ai_cloud_enabled = asBool(settings.ai_cloud_enabled, AI_DEFAULTS.ai_cloud_enabled);
   settings.ai_model = AI_MODELS.indexOf(settings.ai_model) >= 0 ? settings.ai_model : AI_DEFAULTS.ai_model;
+  settings.account_mode_enabled = asBool(settings.account_mode_enabled, ACCOUNT_DEFAULTS.account_mode_enabled);
+  settings.account_logged_in = asBool(settings.account_logged_in, ACCOUNT_DEFAULTS.account_logged_in);
+  settings.account_openid_hash = asString(settings.account_openid_hash, ACCOUNT_DEFAULTS.account_openid_hash).trim();
+  settings.account_nickname = asString(settings.account_nickname, ACCOUNT_DEFAULTS.account_nickname).trim() || ACCOUNT_DEFAULTS.account_nickname;
+  settings.account_tier = ACCOUNT_TIERS.indexOf(settings.account_tier) >= 0 ? settings.account_tier : ACCOUNT_DEFAULTS.account_tier;
+  settings.account_expires_at = asString(settings.account_expires_at, ACCOUNT_DEFAULTS.account_expires_at).trim();
+  settings.account_own_workspace_id = asString(settings.account_own_workspace_id, ACCOUNT_DEFAULTS.account_own_workspace_id).trim();
+  settings.account_role = ACCOUNT_ROLES.indexOf(settings.account_role) >= 0 ? settings.account_role : ACCOUNT_DEFAULTS.account_role;
+  settings.account_members = Array.isArray(settings.account_members) ? settings.account_members : [];
   return settings;
 }
 
@@ -102,7 +126,8 @@ function missingManagedFields(current) {
   const keys = Object.keys(VOICE_DEFAULTS)
     .concat(Object.keys(SYNC_DEFAULTS))
     .concat(Object.keys(PET_DEFAULTS))
-    .concat(Object.keys(AI_DEFAULTS));
+    .concat(Object.keys(AI_DEFAULTS))
+    .concat(Object.keys(ACCOUNT_DEFAULTS));
   return keys.some(function (key) {
     return current[key] === undefined;
   });
@@ -194,6 +219,8 @@ module.exports = {
   SYNC_DEFAULTS,
   PET_DEFAULTS,
   AI_DEFAULTS,
+  ACCOUNT_TIERS,
+  ACCOUNT_DEFAULTS,
   AI_MODELS,
   VOICE_LANGS,
   VOICE_ENGINES,

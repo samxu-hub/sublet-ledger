@@ -1,5 +1,5 @@
 .page-tab {
-  padding-bottom: 180rpx;
+  padding-bottom: calc(248rpx + env(safe-area-inset-bottom));
 }
 .filter-scroll {
   white-space: nowrap;

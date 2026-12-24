@@ -437,7 +437,7 @@ function run() {
           assertEqual(health.status, 200);
           assertEqual(health.data.ok, true);
           assertEqual(health.data.service, 'sublet-ledger-sync');
-          assertEqual(health.data.version, '0.7.3');
+          assertEqual(health.data.version, '0.8.0');
           return worker.handleRequest(requestOf('POST', '/api/v1/sync/push', { records: [] }), env).then(readResponse);
         }).then(function (denied) {
           assertEqual(denied.status, 401);
@@ -497,7 +497,7 @@ function run() {
         return cloudLogic.handleAction({ action: 'health' }, { store: store }).then(function (health) {
           assertEqual(health.ok, true);
           assertEqual(health.provider, 'wxcloud');
-          assertEqual(health.version, '0.7.3');
+          assertEqual(health.version, '0.8.0');
           return cloudLogic.handleAction({ action: 'push', records: [] }, { store: store });
         }).then(function (denied) {
           assertEqual(denied.ok, false);

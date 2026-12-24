@@ -491,7 +491,7 @@ function run() {
         ops.saveExpense({ property_id: home.pid, amount_cents: 1234 });
         ops.saveTicket({ property_id: home.pid, title: '演示工单' });
         const bk = JSON.parse(JSON.stringify(backup.exportBackup()));
-        assertEqual(bk.backup_metadata.app_version, '0.7.3');
+        assertEqual(bk.backup_metadata.app_version, '0.8.0');
         resetDb();
         backup.importBackup(bk);
         assertEqual(db.list('misc_expenses')[0].amount_cents, 1234);
@@ -521,14 +521,14 @@ function run() {
     }).then(function () {
       return test('21. 版本号、AppID、页面注册与三宝立绘未变', function () {
         const crypto = require('crypto');
-        assertEqual(keys.APP_VERSION, '0.7.3');
-        assert(/version: '0\.7\.3'/.test(fs.readFileSync(path.join(root, 'miniprogram/app.js'), 'utf8')));
+        assertEqual(keys.APP_VERSION, '0.8.0');
+        assert(/version: '0\.8\.0'/.test(fs.readFileSync(path.join(root, 'miniprogram/app.js'), 'utf8')));
         const project = JSON.parse(fs.readFileSync(path.join(root, 'project.config.json'), 'utf8'));
         assertEqual(project.appid, 'touristappid');
         assertEqual(project.cloudfunctionRoot, 'cloudfunctions/');
         assertEqual(settingsService.SYNC_DEFAULTS.wxCloudEnvId, 'your-cloud-env-id');
         const app = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'));
-        assertEqual(app.pages.length, 42);
+        assertEqual(app.pages.length, 43);
         assertEqual(app.tabBar.list.map(function (t) { return t.text; }).join('/'), '工作台/房源/账单/我的');
         app.tabBar.list.forEach(function (t) {
           assert(/<pet-assistant \/>/.test(fs.readFileSync(path.join(root, 'miniprogram', t.pagePath + '.wxml'), 'utf8')), t.pagePath);
@@ -774,7 +774,7 @@ function pageSmoke() {
       assertEqual(db.get('misc_expenses', exp.id).property_id, prop2.id);
     });
   }).then(function () {
-    return test('24. [v0.7.3] 游标回退、新工作区8位口令、旧短口令可用、可还原脱敏、旧域名迁移、CSV金额校验', function () {
+    return test('24. [v0.8.0] 游标回退、新工作区8位口令、旧短口令可用、可还原脱敏、旧域名迁移、CSV金额校验', function () {
       resetDb();
       const cloudLogic = require('../cloudfunctions/syncLedger/logic');
       const { parseImportText } = require('../miniprogram/domain/import-csv');
