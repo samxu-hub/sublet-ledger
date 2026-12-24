@@ -1,6 +1,7 @@
 const PHOTO_FIELDS = [
   'photo_path',
   'photo_paths',
+  'receipt_photo_path',
   'image_data',
   'local_path',
   'photo_attachment_ids',
@@ -46,7 +47,11 @@ const ENTITY_TO_COLLECTION = {
   utility_allocations: 'utility_allocations',
   utility_allocation_items: 'utility_allocation_items',
   move_out_settlements: 'move_out_settlements',
-  move_out_settlement_items: 'move_out_settlement_items'
+  move_out_settlement_items: 'move_out_settlement_items',
+  maintenance_tickets: 'maintenance_tickets',
+  misc_expenses: 'misc_expenses',
+  prospect_leads: 'prospect_leads',
+  inspection_checklists: 'inspection_checklists'
 };
 
 const SYNC_COLLECTIONS = [
@@ -67,7 +72,11 @@ const SYNC_COLLECTIONS = [
   'utility_allocations',
   'utility_allocation_items',
   'move_out_settlements',
-  'move_out_settlement_items'
+  'move_out_settlement_items',
+  'maintenance_tickets',
+  'misc_expenses',
+  'prospect_leads',
+  'inspection_checklists'
 ];
 
 const SYNC_MODES = ['auto', 'domestic_only', 'overseas_only'];

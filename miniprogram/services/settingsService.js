@@ -18,7 +18,7 @@ const SYNC_DEFAULTS = {
   provider: 'wxcloud',
   sync_mode: 'auto',
   sync_domestic_url: '',
-  sync_overseas_url: 'https://api.sublog.cloud',
+  sync_overseas_url: '',
   sync_workspace_id: 'demo-family-space',
   sync_token: '',
   wxCloudEnvId: 'your-cloud-env-id',
@@ -31,6 +31,14 @@ const SYNC_DEFAULTS = {
 const PET_DEFAULTS = {
   pet_assistant_enabled: true,
   pet_assistant_active: 'kaidan'
+};
+
+// v0.7.0 云端 AI：默认关闭。这里只列微信「小程序成长计划」赠送额度可以抵扣的模型，
+// 其他模型（如 deepseek-v3、hunyuan-turbos）不消耗赠送额度，选了可能走套餐计费，因此不开放。
+const AI_MODELS = ['deepseek-v4.1-flash', 'hy4-flash', 'hy4'];
+const AI_DEFAULTS = {
+  ai_cloud_enabled: false,
+  ai_model: 'deepseek-v4.1-flash'
 };
 
 function asBool(value, fallback) {
@@ -85,13 +93,16 @@ function normalizeSettings(input) {
   settings.pet_assistant_active = PET_IDS.indexOf(settings.pet_assistant_active) >= 0
     ? settings.pet_assistant_active
     : PET_DEFAULTS.pet_assistant_active;
+  settings.ai_cloud_enabled = asBool(settings.ai_cloud_enabled, AI_DEFAULTS.ai_cloud_enabled);
+  settings.ai_model = AI_MODELS.indexOf(settings.ai_model) >= 0 ? settings.ai_model : AI_DEFAULTS.ai_model;
   return settings;
 }
 
 function missingManagedFields(current) {
   const keys = Object.keys(VOICE_DEFAULTS)
     .concat(Object.keys(SYNC_DEFAULTS))
-    .concat(Object.keys(PET_DEFAULTS));
+    .concat(Object.keys(PET_DEFAULTS))
+    .concat(Object.keys(AI_DEFAULTS));
   return keys.some(function (key) {
     return current[key] === undefined;
   });
@@ -119,6 +130,12 @@ function ensureSettingsDefaults() {
     }));
   }
   const next = normalizeSettings(current);
+  // v0.7.3：旧安装残留的默认海外地址，未使用 HTTP 通道时清掉
+  if (next.provider !== 'http' && next.sync_overseas_url === 'https://api.sublog.cloud') {
+    next.sync_overseas_url = '';
+    next.overseasUrl = '';
+    return db.upsert('app_settings', Object.assign({}, current, next));
+  }
   if (missingManagedFields(current)) return db.upsert('app_settings', Object.assign({}, current, next));
   return next;
 }
@@ -176,6 +193,8 @@ module.exports = {
   VOICE_DEFAULTS,
   SYNC_DEFAULTS,
   PET_DEFAULTS,
+  AI_DEFAULTS,
+  AI_MODELS,
   VOICE_LANGS,
   VOICE_ENGINES,
   SYNC_MODES,

@@ -35,6 +35,11 @@
       <view class="cell-main"><view class="title">语音功能设置</view><view class="muted">免费口令抄表与收款</view></view>
       <text class="chevron">›</text>
     </view>
+    <view class="list-cell" bindtap="aiSettings">
+      <view class="cell-icon qi-purple">智</view>
+      <view class="cell-main"><view class="title">AI 管家设置</view><view class="muted">免费云端 AI，默认用本地引擎</view></view>
+      <text class="chevron">›</text>
+    </view>
     <view class="list-cell" bindtap="syncSettings">
       <view class="cell-icon qi-cyan">云</view>
       <view class="cell-main"><view class="title">云同步与线路设置</view><view class="muted">国内/海外双线，默认仍是本地账本</view></view>

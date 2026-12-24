@@ -9,12 +9,18 @@ function barPct(value, max) {
   return Math.max(6, Math.round((n / max) * 100));
 }
 
+function roiText(netFen, costFen) {
+  if (!(Number(costFen) > 0)) return '—';
+  return (Math.round((Number(netFen) / Number(costFen)) * 1000) / 10) + '%';
+}
+
 function decorateRow(row) {
   const income = Number(row.profit.accrual_income_fen) || 0;
   const expense =
     (Number(row.profit.landlord_rent_amortized_fen) || 0) +
     (Number(row.profit.unrecovered_utility_cost_fen) || 0) +
-    (Number(row.profit.other_payable_cost_fen) || 0);
+    (Number(row.profit.other_payable_cost_fen) || 0) +
+    (Number(row.profit.misc_expense_fen) || 0);
   const max = Math.max(income, expense, 1);
   return {
     property_id: row.property.id,
@@ -30,6 +36,10 @@ function decorateRow(row) {
     other_payable: formatYuan(row.profit.other_payable_cost_fen),
     expense_total: formatYuan(expense),
     profit: formatYuan(row.profit.amortized_profit_fen),
+    misc: formatYuan(row.profit.misc_expense_fen),
+    true_net: formatYuan(row.profit.true_net_profit_fen),
+    roi: roiText(row.profit.true_net_profit_fen, row.profit.total_cost_fen),
+    cash_after_misc: formatYuan(row.cash.cash_net_after_misc_fen),
     income_pct: barPct(income, max),
     expense_pct: barPct(expense, max)
   };
@@ -74,6 +84,9 @@ Page({
     this.setData({ month: formatMonth(addMonths(base + '-01', 1)) });
     this.reload();
   },
+  goExpense: function () {
+    wx.navigateTo({ url: '/pages/expense/list/index?month=' + this.data.month + '&property_id=' + (this.data.property_id || '') });
+  },
   reload: function () {
     const source = getPropertyStats(this.data.property_id || '', this.data.month);
     const rows = source.map(decorateRow);
@@ -91,9 +104,12 @@ Page({
           acc.utility += Number(row.profit.unrecovered_utility_cost_fen) || 0;
           acc.other_payable += Number(row.profit.other_payable_cost_fen) || 0;
           acc.profit += Number(row.profit.amortized_profit_fen) || 0;
+          acc.misc += Number(row.profit.misc_expense_fen) || 0;
+          acc.true_net += Number(row.profit.true_net_profit_fen) || 0;
+          acc.total_cost += Number(row.profit.total_cost_fen) || 0;
           return acc;
         },
-        { cash_in: 0, cash_out: 0, cash_net: 0, deposit_in: 0, deposit_out: 0, income: 0, landlord: 0, utility: 0, other_payable: 0, profit: 0 }
+        { cash_in: 0, cash_out: 0, cash_net: 0, deposit_in: 0, deposit_out: 0, income: 0, landlord: 0, utility: 0, other_payable: 0, profit: 0, misc: 0, true_net: 0, total_cost: 0 }
       );
       stats = {
         cash_in: formatYuan(sum.cash_in),
@@ -105,7 +121,11 @@ Page({
         landlord: formatYuan(sum.landlord),
         utility: formatYuan(sum.utility),
         other_payable: formatYuan(sum.other_payable),
-        profit: formatYuan(sum.profit)
+        profit: formatYuan(sum.profit),
+        misc: formatYuan(sum.misc),
+        true_net: formatYuan(sum.true_net),
+        roi: roiText(sum.true_net, sum.total_cost),
+        cash_after_misc: formatYuan(sum.cash_net - sum.misc)
       };
     }
     this.setData({

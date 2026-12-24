@@ -28,6 +28,15 @@
       <text class="chevron">›</text>
     </view>
   </view>
+  <view class="card" bindtap="openAi">
+    <view class="row">
+      <view>
+        <view class="title">AI 管家设置</view>
+        <view class="muted">免费云端 AI 开关、模型与连通测试</view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
   <view class="card" bindtap="openSync">
     <view class="row">
       <view>

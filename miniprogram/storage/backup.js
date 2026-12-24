@@ -1,5 +1,5 @@
 const db = require('./db');
-const { COLLECTIONS, SCHEMA_VERSION, APP_VERSION } = require('./keys');
+const { COLLECTIONS, COLLECTIONS_ADDED_V070, SCHEMA_VERSION, APP_VERSION } = require('./keys');
 const { checksumCollections } = require('../utils/checksum');
 const { nowIso } = require('../utils/date');
 const { isUuid } = require('../utils/uuid');
@@ -83,6 +83,8 @@ function validateBackup(payload) {
   });
   const checksum = checksumCollections(
     COLLECTIONS.reduce(function (acc, name) {
+      // v0.6.2 及更早备份没有这 4 张表，当时的校验和也不包含它们
+      if (!collections[name] && COLLECTIONS_ADDED_V070.indexOf(name) >= 0) return acc;
       acc[name] = collections[name] || [];
       return acc;
     }, {})

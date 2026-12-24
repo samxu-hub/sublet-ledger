@@ -22,7 +22,7 @@ function initWxCloud() {
 
 App({
   globalData: {
-    version: '0.6.2'
+    version: '0.7.3'
   },
   onLaunch: function () {
     bootstrap();

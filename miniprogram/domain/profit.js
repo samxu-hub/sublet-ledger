@@ -7,6 +7,17 @@ function active(rows) {
   });
 }
 
+// v0.7.0 房源杂费（misc_expenses），金额单位为分
+function miscExpenseForProperty(snapshot, propertyId, monthStr) {
+  return active(snapshot.misc_expenses)
+    .filter(function (e) {
+      return e.property_id === propertyId && isInMonth(e.expense_date, monthStr);
+    })
+    .reduce(function (sum, e) {
+      return sum + (Number(e.amount_cents) || 0);
+    }, 0);
+}
+
 function cashFlowForProperty(snapshot, propertyId, monthStr) {
   const payments = active(snapshot.payment_records).filter(function (p) {
     return p.property_id === propertyId && isInMonth(p.paid_at, monthStr);
@@ -50,7 +61,11 @@ function cashFlowForProperty(snapshot, propertyId, monthStr) {
     if ((Number(s.net_amount_fen) || 0) > 0) depositOut += Number(s.net_amount_fen) || 0;
   });
 
+  const miscOut = miscExpenseForProperty(snapshot, propertyId, monthStr);
+
   return {
+    misc_cash_out_fen: miscOut,
+    cash_net_after_misc_fen: cashIn - cashOut - miscOut,
     cash_in_operating_fen: cashIn,
     cash_out_operating_fen: cashOut,
     operating_cash_net_fen: cashIn - cashOut,
@@ -130,12 +145,22 @@ function amortizedProfitForProperty(snapshot, propertyId, monthStr) {
       return sum + (Number(b.amount_fen) || 0);
     }, 0);
 
+  const amortizedProfit = income - landlordRent - unrecovered - otherPayable;
+  const misc = miscExpenseForProperty(snapshot, propertyId, monthStr);
+  const totalCost = landlordRent + unrecovered + otherPayable + misc;
+  const trueNet = amortizedProfit - misc;
+
   return {
+    misc_expense_fen: misc,
+    total_cost_fen: totalCost,
+    true_net_profit_fen: trueNet,
+    // ROI = 真实净利 ÷ 当月总投入；没有投入时不计算
+    roi_pct: totalCost > 0 ? Math.round((trueNet / totalCost) * 1000) / 10 : null,
     accrual_income_fen: income,
     landlord_rent_amortized_fen: landlordRent,
     unrecovered_utility_cost_fen: unrecovered,
     other_payable_cost_fen: otherPayable,
-    amortized_profit_fen: income - landlordRent - unrecovered - otherPayable
+    amortized_profit_fen: amortizedProfit
   };
 }
 
@@ -147,6 +172,7 @@ function unpaidBalanceSum(bills) {
 }
 
 module.exports = {
+  miscExpenseForProperty,
   cashFlowForProperty,
   amortizedProfitForProperty,
   unpaidBalanceSum,

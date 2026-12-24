@@ -142,6 +142,10 @@ require('./sync.test.js').run()
     console.log('\n--- v0.5.1 audit regression tests ---');
     return require('./v051-audit.test.js').run();
   })
+  .then(function () {
+    console.log('\n--- v0.7.0 AI suite tests ---');
+    return require('./v070-ai-suite.test.js').run();
+  })
   .catch(function (err) {
     console.error(err && err.stack ? err.stack : err);
     process.exit(1);

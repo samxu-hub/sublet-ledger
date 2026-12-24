@@ -1,6 +1,23 @@
 const { parseCsv, rowsToObjects } = require('../utils/csv');
 const { yuanToFen } = require('../utils/money');
 
+function parseCsvMoneyFen(raw, label, line, errors, required) {
+  const text = String(raw === undefined || raw === null ? '' : raw).trim();
+  if (!text) {
+    if (required) errors.push('第' + line + '行：' + label + '不能为空');
+    return 0;
+  }
+  if (!/^-?\d+(?:,\d{3})*(?:\.\d{1,2})?$/.test(text)) {
+    errors.push('第' + line + '行：' + label + '格式不正确（请只填纯数字，不要带¥或元）');
+    return 0;
+  }
+  const fen = yuanToFen(text);
+  if (fen < 0) {
+    errors.push('第' + line + '行：' + label + '不能为负数');
+  }
+  return fen;
+}
+
 const REQUIRED_HEADERS = [
   '房源名称',
   '出租方式',
@@ -77,10 +94,10 @@ function parseImportText(text) {
     const roomCode = row['房间编号'] || (mode === 'whole' ? 'WHOLE' : '');
     const landlordName = row['原房东姓名'];
     const cycle = parseCycle(row['付款周期'] || '月付');
-    const payableRentFen = yuanToFen(row['收房月租']);
-    const payableDepositFen = yuanToFen(row['收房押金'] || 0);
-    const monthlyRentFen = yuanToFen(row['月租'] || 0);
-    const depositFen = yuanToFen(row['押金'] || 0);
+    const payableRentFen = parseCsvMoneyFen(row['收房月租'], '收房月租', line, errors, true);
+    const payableDepositFen = parseCsvMoneyFen(row['收房押金'], '收房押金', line, errors, false);
+    const monthlyRentFen = parseCsvMoneyFen(row['月租'], '月租', line, errors, false);
+    const depositFen = parseCsvMoneyFen(row['押金'], '押金', line, errors, false);
     const rawPayDay = row['收租日'] === '' || row['收租日'] === undefined ? 1 : Number(row['收租日']);
 
     if (!propertyName) errors.push('第' + line + '行：房源名称不能为空');

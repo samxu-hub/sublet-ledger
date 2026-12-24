@@ -1,6 +1,6 @@
 # 页面路由与导航清单（PAGES）
 
-> 文档版本：v0.5.0  
+> 文档版本：v0.7.0  
 > 启动页：`pages/workbench/index`（房态与收租工作台）  
 > 原则：无启动广告、无隐私弹窗、无强制登录；打开即进入工作台。
 
@@ -258,3 +258,17 @@ Step 2 可先做可点击的核心链路页面，其余页保留路由与占位�
 - 空状态给出下一步按钮，例如「还没有房源，先新建一套」。
 - 不出现「请登录」「请同意隐私政策」之类拦截。
 - 体验版自用文案用家人能看懂的词：收租、付房东、抄表、退租结算，不用「应收应付凭证」这类财务后台用语作为主标题；详情里可以同时显示规范名称。
+
+---
+
+## v0.7.0 新增页面
+
+| 页面 | 路径 |
+| --- | --- |
+| AI 智能录入 | pages/ai/smart-entry/index |
+| 催租与预警 | pages/ai/insights/index |
+| 维修工单 | pages/maintenance/list/index |
+| 杂费 | pages/expense/list/index |
+| 招租文案 | pages/marketing/hub/index |
+| 合同与验房 | pages/contract/toolkit/index |
+| AI 设置 | pages/settings/ai/index |

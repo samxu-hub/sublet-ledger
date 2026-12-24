@@ -31,7 +31,7 @@
     }
   },
   "compileType": "miniprogram",
-  "libVersion": "3.7.0",
+  "libVersion": "3.17.4",
   "appid": "touristappid",
   "cloudfunctionRoot": "cloudfunctions/",
   "projectname": "sublet-ledger",

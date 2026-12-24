@@ -1,0 +1,9 @@
+.score {
+  font-size: 110rpx;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.score-good { color: #00b578; }
+.score-mid { color: #ff8f1f; }
+.score-bad { color: #ff4d4f; }

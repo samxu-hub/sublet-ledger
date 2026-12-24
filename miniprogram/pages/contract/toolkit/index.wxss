@@ -1,0 +1,21 @@
+.check-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx dashed #e6eaf0;
+}
+.check-btn {
+  min-width: 170rpx;
+  min-height: 68rpx;
+  line-height: 68rpx;
+  text-align: center;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.check-ok {
+  background: #e8f8f0;
+  color: #00b578;
+}
+.check-bad {
+  background: #fff1f0;
+  color: #ff4d4f;
+}

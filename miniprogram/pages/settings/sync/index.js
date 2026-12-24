@@ -23,7 +23,7 @@ Page({
     mode_label: MODE_OPTIONS[0].label,
     mode_options: MODE_OPTIONS,
     sync_domestic_url: '',
-    sync_overseas_url: 'https://api.sublog.cloud',
+    sync_overseas_url: '',
     sync_workspace_id: 'demo-family-space',
     sync_token: '',
     wx_cloud_env_name: 'your-cloud-env',
@@ -144,7 +144,13 @@ Page({
       toast(err.message || '探测失败');
     });
   },
+  fullPullNow: function () {
+    this._runSync(true);
+  },
   syncNow: function () {
+    this._runSync(false);
+  },
+  _runSync: function (fullPull) {
     if (this.busy) return;
     const that = this;
     if (!this.data.sync_token) {
@@ -157,7 +163,7 @@ Page({
     }
     this.saveForm(true);
     this.setData({ busy: true, sync_result: '正在同步，不会上传抄表照片…' });
-    syncNow({ config: this.currentConfig() }).then(function (result) {
+    syncNow({ config: this.currentConfig(), fullPull: !!fullPull }).then(function (result) {
       that.busy = false;
       that.loadSettings();
       that.setData({ busy: false, sync_result: result.message || (result.ok ? '同步完成' : '同步未完成') });

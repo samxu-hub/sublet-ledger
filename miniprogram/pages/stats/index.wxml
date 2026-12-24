@@ -28,6 +28,20 @@
     </view>
   </view>
   <view class="card" wx:if="{{stats}}">
+    <view class="row">
+      <view>
+        <view class="muted">扣杂费后真实净利</view>
+        <view class="num-lg">{{stats.true_net}}</view>
+      </view>
+      <view style="text-align:right;">
+        <view class="muted">投入回报 ROI</view>
+        <view class="num">{{stats.roi}}</view>
+      </view>
+    </view>
+    <view class="muted">杂费 {{stats.misc}} · ROI = 真实净利 ÷ 当月总成本</view>
+    <view class="btn btn-ghost btn-sm" style="margin-top:14rpx;" bindtap="goExpense">看杂费明细</view>
+  </view>
+  <view class="card" wx:if="{{stats}}">
     <view class="muted">押金单独列示，不进利润：流入 {{stats.deposit_in}} · 流出 {{stats.deposit_out}}</view>
   </view>
 
@@ -37,6 +51,7 @@
     <view class="kv"><text>经营流入</text><text>{{stats.cash_in}}</text></view>
     <view class="kv"><text>经营流出</text><text>{{stats.cash_out}}</text></view>
     <view class="kv"><text>经营净现金流</text><text class="num" style="font-size:32rpx;">{{stats.cash_net}}</text></view>
+    <view class="kv"><text>再扣杂费后</text><text>{{stats.cash_after_misc}}</text></view>
   </view>
   <view class="card" wx:if="{{stats}}">
     <view class="title">视角 B · 摊销后真实利润</view>
@@ -46,6 +61,8 @@
     <view class="kv"><text>未收回水电</text><text>{{stats.utility}}</text></view>
     <view class="kv"><text>其他应付成本</text><text>{{stats.other_payable}}</text></view>
     <view class="kv"><text>摊销利润</text><text class="num" style="font-size:32rpx;">{{stats.profit}}</text></view>
+    <view class="kv"><text>杂项支出（保洁/维修/宽带等）</text><text>{{stats.misc}}</text></view>
+    <view class="kv"><text>扣杂费后真实净利</text><text class="num" style="font-size:32rpx;">{{stats.true_net}}</text></view>
   </view>
 
   <view class="section-title">分套房对比</view>
@@ -59,7 +76,9 @@
       <view class="row"><text class="muted">总成本</text><text>{{item.expense_total}}</text></view>
       <view class="bar-track"><view class="bar-out" style="width:{{item.expense_pct}}%;"></view></view>
     </view>
-    <view class="row"><text>摊销利润</text><text class="num" style="font-size:32rpx;">{{item.profit}}</text></view>
+    <view class="row"><text>摊销利润</text><text>{{item.profit}}</text></view>
+    <view class="row"><text>真实净利（扣杂费 {{item.misc}}）</text><text class="num" style="font-size:32rpx;">{{item.true_net}}</text></view>
+    <view class="row"><text class="muted">ROI</text><text>{{item.roi}}</text></view>
   </view>
   <view wx:if="{{!cards.length}}" class="empty">还没有可统计的房源</view>
 </view>

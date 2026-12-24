@@ -3,6 +3,13 @@ const { listReceivableBills, listPayableBills } = require('../../services/bill-s
 const { listProperties } = require('../../services/property-service');
 const { formatYuan } = require('../../utils/money');
 const { go, toast } = require('../../utils/nav');
+const aiService = require('../../services/aiService');
+
+const ASK_PRESETS = [
+  { label: '本月赚多少', q: '本月赚多少' },
+  { label: '拖欠怎么催', q: '租客拖欠怎么催' },
+  { label: '经营体检', q: '经营体检' }
+];
 
 const PETS = [
   {
@@ -112,6 +119,11 @@ Component({
     bouncing: false,
     pets: PETS,
     active: PETS[0],
+    presets: ASK_PRESETS,
+    ask_text: '',
+    ask_busy: false,
+    ask_answer: '',
+    ask_badge: '',
     digest: {
       unpaid_count: 0,
       overdue_count: 0,
@@ -164,6 +176,27 @@ Component({
       this.setData({ active: active, digest: digest });
       toast(active.name + '来值班啦~');
     },
+    onAskInput: function (e) {
+      this.setData({ ask_text: e.detail.value });
+    },
+    askPreset: function (e) {
+      this.ask(e.currentTarget.dataset.q);
+    },
+    submitAsk: function () {
+      this.ask(this.data.ask_text);
+    },
+    ask: function (question) {
+      const q = String(question || '').trim();
+      if (!q) return toast('先输入想问的问题');
+      if (this.data.ask_busy) return;
+      const that = this;
+      this.setData({ ask_text: q, ask_busy: true, ask_answer: '' });
+      aiService.askPetAssistant(q).then(function (res) {
+        that.setData({ ask_busy: false, ask_answer: res.answer, ask_badge: res.badge });
+      }).catch(function () {
+        that.setData({ ask_busy: false, ask_answer: '账本暂时读不出来，请稍后再问一次。', ask_badge: '' });
+      });
+    },
     goMeter: function () {
       this.setData({ open: false });
       const list = listProperties();
@@ -176,7 +209,7 @@ Component({
     },
     goProfit: function () {
       this.setData({ open: false });
-      go('/pages/profit/index');
+      go('/pages/stats/index');
     },
     goBackup: function () {
       this.setData({ open: false });

@@ -1,0 +1,108 @@
+<view class="page">
+  <view class="card">
+    <view class="title">说一句、打几个字，或拍张照</view>
+    <view class="muted" style="margin:6rpx 0 16rpx;">先识别成草稿，你核对后点确认才会入账。照片只留在本机。</view>
+    <textarea class="textarea entry-text" value="{{text}}" maxlength="1500" placeholder="例如：302 微信转了一千八，抹零二十" bindinput="onInput" />
+    <view class="row" style="margin-top:16rpx;">
+      <view class="btn btn-ghost entry-btn" bindtap="speak">按一下说话</view>
+      <view class="btn btn-ghost entry-btn" bindtap="pickPhoto">拍照/选图</view>
+    </view>
+    <view wx:if="{{photo}}" class="photo-line">
+      <image class="thumb" src="{{photo}}" mode="aspectFill" bindtap="previewPhoto" />
+      <view class="cell-main muted">已附上凭证照片，点图可放大对照</view>
+      <view class="chip" bindtap="removePhoto">移除</view>
+    </view>
+    <view style="margin-top:18rpx;">
+      <text class="chip {{mode === item.id ? 'chip-on' : ''}}" wx:for="{{modes}}" wx:key="id" data-id="{{item.id}}" bindtap="pickMode">{{item.label}}</text>
+    </view>
+    <view class="btn btn-primary" bindtap="parse">{{busy ? busy_text : '开始识别'}}</view>
+  </view>
+
+  <view class="card" wx:if="{{message}}">
+    <view class="notice-warn">{{message}}</view>
+  </view>
+
+  <view class="card" wx:if="{{!draft_type}}">
+    <view class="title">可以这样说</view>
+    <view style="margin-top:12rpx;">
+      <text class="chip" wx:for="{{examples}}" wx:key="*this" data-text="{{item}}" bindtap="useExample">{{item}}</text>
+    </view>
+    <view class="muted" bindtap="goAiSettings">想识别得更灵活，可以开启免费云端 AI ›</view>
+  </view>
+
+  <view class="card" wx:if="{{draft_type}}">
+    <view class="row">
+      <view class="title">请核对：{{draft_label}}</view>
+      <text class="tag tag-info">{{badge}} · {{confidence_text}}</text>
+    </view>
+    <view wx:for="{{warnings}}" wx:key="*this" class="notice-warn" style="margin-top:14rpx;">{{item}}</view>
+
+    <view class="field" style="margin-top:20rpx;">
+      <text class="label">{{draft_type === 'expense' ? '房源/房间' : '房间'}}</text>
+      <picker mode="selector" range="{{places}}" range-key="label" value="{{place_index}}" bindchange="onPlace">
+        <view class="picker">{{places[place_index].label}}</view>
+      </picker>
+    </view>
+
+    <block wx:if="{{draft_type === 'payment'}}">
+      <view class="field">
+        <text class="label">记到哪张账单</text>
+        <picker wx:if="{{bills.length}}" mode="selector" range="{{bills}}" range-key="label" value="{{bill_index}}" bindchange="onBill">
+          <view class="picker">{{bills[bill_index].label}}</view>
+        </picker>
+        <view wx:else class="notice-warn">这个房间没有待收账单，请先去「账单」出账</view>
+      </view>
+      <view class="field"><text class="label">实收金额（元）</text><input class="input input-big" type="digit" value="{{forms[0].amount_yuan}}" data-i="0" data-k="amount_yuan" bindinput="setField" /></view>
+      <view class="field"><text class="label">抹零（元）</text><input class="input" type="digit" value="{{forms[0].waive_yuan}}" data-i="0" data-k="waive_yuan" bindinput="setField" /></view>
+      <view class="field">
+        <text class="label">收款方式</text>
+        <view><text class="chip {{forms[0].method === item.id ? 'chip-on' : ''}}" wx:for="{{methods}}" wx:key="id" data-i="0" data-k="method" data-v="{{item.id}}" bindtap="setField">{{item.label}}</text></view>
+      </view>
+      <view class="field">
+        <text class="label">到账日期</text>
+        <picker mode="date" value="{{forms[0].paid_date}}" data-i="0" data-k="paid_date" bindchange="setField"><view class="picker">{{forms[0].paid_date}}</view></picker>
+      </view>
+    </block>
+
+    <block wx:if="{{draft_type === 'meter'}}">
+      <view class="field" wx:for="{{forms}}" wx:key="meter_type">
+        <text class="label">{{item.meter_label}}本次读数</text>
+        <input class="input input-big" type="digit" value="{{item.reading}}" data-i="{{index}}" data-k="reading" bindinput="setField" />
+      </view>
+    </block>
+
+    <block wx:if="{{draft_type === 'expense'}}">
+      <view class="field"><text class="label">金额（元）</text><input class="input input-big" type="digit" value="{{forms[0].amount_yuan}}" data-i="0" data-k="amount_yuan" bindinput="setField" /></view>
+      <view class="field">
+        <text class="label">类别</text>
+        <view><text class="chip {{forms[0].category === item.id ? 'chip-on' : ''}}" wx:for="{{categories}}" wx:key="id" data-i="0" data-k="category" data-v="{{item.id}}" bindtap="setField">{{item.label}}</text></view>
+      </view>
+      <view class="field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{forms[0].expense_date}}" data-i="0" data-k="expense_date" bindchange="setField"><view class="picker">{{forms[0].expense_date}}</view></picker>
+      </view>
+      <view class="field"><text class="label">备注</text><input class="input" value="{{forms[0].notes}}" data-i="0" data-k="notes" bindinput="setField" /></view>
+    </block>
+
+    <block wx:if="{{draft_type === 'contract'}}">
+      <view class="field"><text class="label">租客姓名</text><input class="input" value="{{forms[0].tenant_name}}" data-i="0" data-k="tenant_name" bindinput="setField" /></view>
+      <view class="field">
+        <text class="label">起租日</text>
+        <picker mode="date" value="{{forms[0].start_date}}" data-i="0" data-k="start_date" bindchange="setField"><view class="picker">{{forms[0].start_date || '请选择'}}</view></picker>
+      </view>
+      <view class="field">
+        <text class="label">到期日</text>
+        <picker mode="date" value="{{forms[0].end_date}}" data-i="0" data-k="end_date" bindchange="setField"><view class="picker">{{forms[0].end_date || '请选择'}}</view></picker>
+      </view>
+      <view class="field"><text class="label">月租金（元）</text><input class="input input-big" type="digit" value="{{forms[0].rent_yuan}}" data-i="0" data-k="rent_yuan" bindinput="setField" /></view>
+      <view class="field"><text class="label">押金（元）</text><input class="input" type="digit" value="{{forms[0].deposit_yuan}}" data-i="0" data-k="deposit_yuan" bindinput="setField" /></view>
+      <view class="field"><text class="label">每月几号交租</text><input class="input" type="number" value="{{forms[0].payment_day}}" data-i="0" data-k="payment_day" bindinput="setField" /></view>
+      <view class="muted">付几押几和免租期会写进合同备注，账单仍按月生成。</view>
+    </block>
+  </view>
+
+  <view class="bottom-bar" wx:if="{{draft_type}}">
+    <view class="btn btn-ghost" bindtap="clearAll">重来</view>
+    <view class="btn btn-primary" bindtap="confirm">确认入账</view>
+  </view>
+</view>

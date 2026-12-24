@@ -14,7 +14,7 @@
     </view>
     <view class="channel {{is_wxcloud ? '' : 'channel-on'}}" data-provider="http" bindtap="onProvider">
       <view class="channel-title">Cloudflare / HTTP 双线（海外/网页）</view>
-      <view class="muted">保留 sublog.cloud 海外线与国内备用地址</view>
+      <view class="muted">使用自行部署的海外线与国内备用地址</view>
     </view>
   </view>
 
@@ -45,7 +45,7 @@
       </view>
       <view class="field">
         <text class="label">海外接口</text>
-        <input class="input" value="{{sync_overseas_url}}" data-k="sync_overseas_url" bindinput="onInput" placeholder="https://api.sublog.cloud" />
+        <input class="input" value="{{sync_overseas_url}}" data-k="sync_overseas_url" bindinput="onInput" placeholder="https://你的同步域名" />
       </view>
       <view class="field">
         <text class="label">国内接口</text>
@@ -72,5 +72,6 @@
   <view class="bottom-bar">
     <view class="btn btn-ghost" bindtap="testLines">{{busy ? '处理中…' : '测试连通性'}}</view>
     <view class="btn btn-primary" bindtap="syncNow">{{busy ? '同步中…' : '立即同步'}}</view>
+    <view class="btn btn-ghost" style="margin-top:16rpx;" bindtap="fullPullNow">全量重新拉取（补齐历史）</view>
   </view>
 </view>

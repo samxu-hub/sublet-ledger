@@ -1,3 +1,13 @@
+const PULL_OVERLAP_MS = 5 * 60 * 1000;
+
+function rewindCursor(isoStr, overlapMs) {
+  if (!isoStr) return '';
+  const ms = Date.parse(String(isoStr));
+  if (!isFinite(ms)) return String(isoStr);
+  const back = overlapMs === undefined ? PULL_OVERLAP_MS : overlapMs;
+  return new Date(Math.max(0, ms - back)).toISOString();
+}
+
 const db = require('../storage/db');
 const settingsService = require('./settingsService');
 const {
@@ -508,7 +518,7 @@ function mergePulledSafely(records) {
   }
 }
 
-function syncWxCloud(config, callFn) {
+function syncWxCloud(config, callFn, opts) {
   return probeWxCloud(config, callFn).then(function (probe) {
     if (!probe.ok) {
       return {
@@ -521,7 +531,8 @@ function syncWxCloud(config, callFn) {
     const auth = wxAuth(config);
     const envId = config.wxCloudEnvId || 'your-cloud-env-id';
     return pushWxInChunks(config, auth, collectLocalRecords(), callFn).then(function (pushSummary) {
-      return pullWxAllPages(config, auth, config.sync_last_at || '', callFn).then(function (pullSummary) {
+      const pullSince = (opts && opts.fullPull) ? '' : rewindCursor(config.sync_last_at || '');
+      return pullWxAllPages(config, auth, pullSince, callFn).then(function (pullSummary) {
         const merged = mergePulledSafely(pullSummary.records || []);
         saveSyncConfig({
           sync_last_at: pullSummary.serverTime || pushSummary.serverTime || '',
@@ -560,16 +571,16 @@ function syncNow(options) {
   const requestFn = opts.requestFn;
   const callFn = opts.callFunction;
 
-  if (!(config.sync_token || config.syncToken)) {
+  const rawToken = String(config.sync_token || config.syncToken || '').trim();
+  if (!rawToken) {
     return Promise.resolve({
       ok: false,
       offline: false,
       message: '请先填写同步口令。未配置时账本仍只保存在本机。'
     });
   }
-
   if (config.provider === 'wxcloud') {
-    return syncWxCloud(config, callFn);
+    return syncWxCloud(config, callFn, opts);
   }
 
   return probeEndpoints(config, requestFn).then(function (probe) {
@@ -587,7 +598,8 @@ function syncNow(options) {
     const localRecords = collectLocalRecords();
 
     return pushInChunks(endpoint, headers, localRecords, requestFn).then(function (pushSummary) {
-      return pullAllPages(endpoint, headers, config.sync_last_at || '', requestFn).then(function (pullSummary) {
+      const pullSince = opts.fullPull ? '' : rewindCursor(config.sync_last_at || '');
+      return pullAllPages(endpoint, headers, pullSince, requestFn).then(function (pullSummary) {
         const snapshot = {};
         SYNC_COLLECTIONS.forEach(function (name) {
           snapshot[name] = db.list(name, { includeDeleted: true });
@@ -646,6 +658,8 @@ module.exports = {
   probeEndpoints,
   probeWxCloud,
   callWxCloud,
+  rewindCursor,
+  PULL_OVERLAP_MS,
   syncNow,
   requestWithOneRetry
 };

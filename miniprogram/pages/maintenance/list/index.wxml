@@ -1,0 +1,85 @@
+<view class="page">
+  <view class="seg">
+    <view class="seg-item {{filter === 'active' ? 'seg-on' : ''}}" data-v="active" bindtap="setFilter">未完成 {{open_count}}</view>
+    <view class="seg-item {{filter === 'done' ? 'seg-on' : ''}}" data-v="done" bindtap="setFilter">已完成</view>
+    <view class="seg-item {{filter === '' ? 'seg-on' : ''}}" data-v="" bindtap="setFilter">全部</view>
+  </view>
+
+  <view wx:if="{{!list.length}}" class="empty">没有维修工单，一切正常。</view>
+
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="row">
+      <text class="tag {{item.urgency === 'high' ? 'tag-danger' : item.urgency === 'medium' ? 'tag-warn' : 'tag-info'}}">{{item.urgency_label}} · {{item.category_label}}</text>
+      <text class="tag {{item.status === 'done' ? 'tag-ok' : 'tag-vacant'}}">{{item.status_label}}</text>
+    </view>
+    <view bindtap="openEdit" data-id="{{item.id}}">
+      <view class="title" style="margin-top:12rpx;">{{item.title}}</view>
+      <view class="muted">{{item.place_label}} · {{item.created_text}}</view>
+      <view wx:if="{{item.description}}" style="margin-top:8rpx;">{{item.description}}</view>
+      <view wx:if="{{item.cost_text}}" style="margin-top:8rpx;">费用 {{item.cost_text}}<text class="muted">{{item.synced_expense_id ? '（已记入杂费）' : '（未记入杂费）'}}</text></view>
+    </view>
+    <view wx:if="{{item.photo_paths.length}}" class="thumb-row">
+      <image class="thumb" wx:for="{{item.photo_paths}}" wx:for-item="src" wx:key="*this" src="{{src}}" mode="aspectFill" data-src="{{src}}" data-all="{{item.photo_paths}}" bindtap="preview" />
+    </view>
+
+    <view wx:if="{{item.triage}}" class="result-box">
+      <view class="row"><text class="title-sm">先问清楚这几件事</text><text class="tag tag-info">{{item.triage.badge}}</text></view>
+      <view wx:for="{{item.triage.checklist}}" wx:for-item="q" wx:key="*this" class="line-item">{{index + 1}}. {{q}}</view>
+      <view class="title-sm" style="margin-top:14rpx;">可能原因</view>
+      <view wx:for="{{item.triage.causes}}" wx:for-item="c" wx:key="*this" class="line-item">· {{c}}</view>
+      <view class="muted" style="margin-top:10rpx;">{{item.triage.responsibility}}</view>
+      <view class="title-sm" style="margin-top:14rpx;">回复租客</view>
+      <text class="result-text" user-select>{{item.triage.reply}}</text>
+      <view class="btn btn-primary btn-sm" style="margin-top:14rpx;" data-text="{{item.triage.reply}}" bindtap="copyReply">复制回复</view>
+    </view>
+
+    <view class="action-row">
+      <view class="btn btn-ghost btn-sm" data-id="{{item.id}}" bindtap="triage">{{triaging_id === item.id ? '分析中…' : item.triage ? '重新分诊' : 'AI 排查分诊'}}</view>
+      <view wx:if="{{item.status === 'open'}}" class="btn btn-ghost btn-sm" data-id="{{item.id}}" bindtap="start">开始处理</view>
+      <view wx:if="{{item.status !== 'done'}}" class="btn btn-success btn-sm" data-id="{{item.id}}" bindtap="openDone">完成</view>
+      <view wx:if="{{item.status === 'done' && item.cost_cents && !item.synced_expense_id}}" class="btn btn-success btn-sm" data-id="{{item.id}}" bindtap="logCost">记入杂费</view>
+      <view wx:if="{{item.status === 'done'}}" class="btn btn-ghost btn-sm" data-id="{{item.id}}" bindtap="reopen">重新打开</view>
+      <view class="btn btn-sm btn-text-danger" data-id="{{item.id}}" bindtap="remove">删除</view>
+    </view>
+  </view>
+
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="openAdd">新增维修工单</view></view>
+
+  <view class="voice-mask" wx:if="{{form_open}}" bindtap="closeForm">
+    <view class="voice-sheet" catchtap="noop">
+      <view class="section-title">{{form.id ? '编辑工单' : '新增工单'}}</view>
+      <view class="field">
+        <text class="label">房源/房间</text>
+        <picker mode="selector" range="{{places}}" range-key="label" value="{{place_index}}" bindchange="onPlace"><view class="picker">{{places[place_index].label}}</view></picker>
+      </view>
+      <view class="field"><text class="label">哪里坏了</text><input class="input" value="{{form.title}}" maxlength="60" placeholder="例如：空调不制冷" data-k="title" bindinput="onField" /></view>
+      <view class="field"><text class="label">补充说明（可不填）</text><textarea class="textarea" style="height:140rpx;" value="{{form.description}}" maxlength="1000" data-k="description" bindinput="onField" /></view>
+      <view class="thumb-row">
+        <view class="thumb-wrap" wx:for="{{form.photo_paths}}" wx:key="*this">
+          <image class="thumb" src="{{item}}" mode="aspectFill" />
+          <view class="thumb-del" data-i="{{index}}" bindtap="removePhoto">×</view>
+        </view>
+        <view class="thumb thumb-add" bindtap="addPhoto">＋照片</view>
+      </view>
+      <view class="row" style="margin-top:20rpx;">
+        <view class="btn btn-ghost" style="flex:1;" bindtap="closeForm">取消</view>
+        <view class="btn btn-primary" style="flex:1;" bindtap="save">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="voice-mask" wx:if="{{done_open}}" bindtap="closeDone">
+    <view class="voice-sheet" catchtap="noop">
+      <view class="section-title">完成：{{done_title}}</view>
+      <view class="field"><text class="label">维修花了多少（元，没花钱就留空）</text><input class="input input-big" type="digit" value="{{done_cost}}" bindinput="onDoneCost" /></view>
+      <view class="row" style="min-height:88rpx;">
+        <text>同时记入房源杂费</text>
+        <switch checked="{{log_expense}}" color="#1677FF" bindchange="onLogExpense" />
+      </view>
+      <view class="row" style="margin-top:12rpx;">
+        <view class="btn btn-ghost" style="flex:1;" bindtap="closeDone">取消</view>
+        <view class="btn btn-success" style="flex:1;" bindtap="confirmDone">确认完成</view>
+      </view>
+    </view>
+  </view>
+</view>

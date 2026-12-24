@@ -1,6 +1,6 @@
 # 本地数据表结构（SCHEMA）
 
-> 文档版本：v0.6.1  
+> 文档版本：v0.7.0  
 > `schema_version`：`1.0.0`  
 > 存储形态：微信小程序本地 Storage，按集合分 key；全量备份为单一 JSON  
 > 金额：除特别说明外，一律为整数，单位「分」  
@@ -1006,3 +1006,69 @@ Step 2 起，业务代码只通过 `storage` 适配层访问这些 key。
 | 备份恢复 | 全部集合 + `db.meta` |
 
 完整路由见 [PAGES.md](./PAGES.md)。
+
+
+---
+
+## 13. v0.7.0 新增表与字段
+
+四张新表都带公共字段 `id`（UUID）、`created_at`、`updated_at`、`is_deleted`。金额为整数分，字段名以 `_cents` 结尾，不允许负数。除 `prospect_leads` 外 `property_id` 必填；`room_id` 可空，填写时必须属于该房源。
+
+### 13.1 maintenance_tickets 维修工单
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| property_id / room_id / tenant_id | string | 归属 |
+| title / description | string | 报修内容，title 必填 |
+| category | string | 分诊类别，未填时由本地引擎判断 |
+| urgency | string | high / medium / low |
+| status | string | open / in_progress / done |
+| ai_triage_json | string | 分诊结果 JSON |
+| cost_cents | integer | 维修费用 |
+| synced_expense_id | string | 已写入的杂费 id，用于防止重复记账 |
+| photo_paths | string[] | 仅本机，不同步 |
+| resolved_at | string | 完工时间 |
+
+### 13.2 misc_expenses 杂费
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| property_id / room_id | string | 归属 |
+| category | string | 见 `EXPENSE_CATEGORIES` |
+| amount_cents | integer | 大于 0 |
+| expense_date | string | YYYY-MM-DD，决定计入哪个月 |
+| notes | string | 备注 |
+| source | string | manual / maintenance / smart_entry |
+| receipt_photo_path | string | 仅本机，不同步 |
+
+### 13.3 prospect_leads 看房客户
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| property_id / room_id | string | 意向房源，可空 |
+| name / contact_hint | string | 称呼（必填）、联系方式备注 |
+| budget_cents | integer | 预算 |
+| expected_move_in | string | 期望入住日 |
+| status | string | new / viewed / negotiating / signed / lost |
+| notes | string | 备注 |
+
+### 13.4 inspection_checklists 验房清单
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| property_id / room_id / contract_id | string | 归属 |
+| check_type | string | move_in / move_out |
+| items_json | string | `[{name, ok, note}]`，上限 3800 字符 |
+| summary_notes | string | 总结 |
+| photo_paths | string[] | 仅本机，不同步 |
+| checked_at | string | 验房日期 |
+
+### 13.5 app_settings 新增
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| ai_cloud_enabled | false | 云端 AI 开关 |
+| ai_model | deepseek-v4.1-flash | 另可选 hy4-flash、hy4；其它值回到默认 |
+
+### 13.6 同步与备份
+- 同步白名单共 28 项（原 24 项 + 上述 4 张表），三端一致。
+- 上传前剥离 `photo_paths`、`receipt_photo_path` 等照片字段，服务端再次剥离；合并时保留本机值。
+- 备份包含 4 张新表。导入缺少这些表的旧备份时按空表处理，校验和按旧格式计算；新备份缺表则校验失败。
+
+### 13.7 利润计算新增输出
+`misc_expense_fen`、`total_cost_fen`、`true_net_profit_fen`、`roi_pct`；现金流新增 `misc_cash_out_fen`、`cash_net_after_misc_fen`。原有字段不变。

@@ -1,0 +1,73 @@
+<view class="page">
+  <view class="seg">
+    <view class="seg-item {{tab === 'dunning' ? 'seg-on' : ''}}" data-v="dunning" bindtap="setTab">批量催租</view>
+    <view class="seg-item {{tab === 'health' ? 'seg-on' : ''}}" data-v="health" bindtap="setTab">经营体检</view>
+  </view>
+
+  <block wx:if="{{tab === 'dunning'}}">
+    <view class="card">
+      <view class="muted">已逾期和 7 天内到期，共 {{bills.length}} 笔</view>
+      <view class="num-lg">{{total_text}}</view>
+      <view style="margin-top:14rpx;">
+        <text class="chip {{tone === item.id ? 'chip-on' : ''}}" wx:for="{{tones}}" wx:key="id" data-id="{{item.id}}" bindtap="setTone">{{item.label}}</text>
+      </view>
+    </view>
+    <view wx:if="{{!bills.length}}" class="empty">没有要催的账单，收租很顺利。</view>
+    <view class="card" wx:for="{{bills}}" wx:key="id">
+      <view data-id="{{item.id}}" bindtap="openBill">
+        <view class="row">
+          <text class="tag {{item.overdue ? 'tag-danger' : 'tag-warn'}}">{{item.due_text}}</text>
+          <text class="num" style="font-size:36rpx;">{{item.amount_text}}</text>
+        </view>
+        <view class="title" style="margin-top:8rpx;">{{item.room_label}} {{item.tenant_name}}</view>
+        <view class="muted">{{item.bill_month}} 账单{{item.reminded ? ' · 上次提醒 ' + item.reminded : ''}}</view>
+      </view>
+      <view class="result-box">
+        <text class="result-text" user-select>{{item.copy}}</text>
+        <view class="muted" style="margin-top:8rpx;">{{item.badge}}</view>
+      </view>
+      <view class="row" style="margin-top:14rpx;">
+        <view wx:if="{{cloud_enabled}}" class="btn btn-ghost btn-sm" style="flex:1;" data-id="{{item.id}}" bindtap="polish">{{polishing_id === item.id ? '润色中…' : 'AI 润色'}}</view>
+        <view class="btn btn-primary btn-sm" style="flex:1;" data-id="{{item.id}}" bindtap="copyOne">复制去微信发</view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:if="{{tab === 'health' && health}}">
+    <view class="card" style="text-align:center;">
+      <view class="muted">本月经营健康分</view>
+      <view class="score {{health.score >= 85 ? 'score-good' : health.score >= 65 ? 'score-mid' : 'score-bad'}}">{{health.score}}</view>
+      <view>{{health.level}}</view>
+    </view>
+    <view class="card">
+      <view class="row"><view class="title">建议</view><text class="tag tag-info">{{comment_badge}}</text></view>
+      <text class="result-text" user-select style="margin-top:12rpx;">{{comment}}</text>
+      <view wx:if="{{cloud_enabled}}" class="btn btn-ghost btn-sm" style="margin-top:14rpx;" bindtap="aiComment">{{comment_busy ? '分析中…' : 'AI 点评'}}</view>
+    </view>
+    <view class="card">
+      <view class="title">水电异常预警</view>
+      <view wx:if="{{!alerts.length}}" class="muted" style="margin-top:10rpx;">没有发现用量暴涨。每块表至少抄两次才能对比。</view>
+      <view wx:for="{{alerts}}" wx:key="note" class="notice-danger" style="margin-top:14rpx;">{{item.note}}</view>
+    </view>
+    <view class="card">
+      <view class="title">本月数据</view>
+      <view class="kv"><text>出租率</text><text>{{health.occupancy}}（{{health.occupancy_detail}}）</text></view>
+      <view class="kv"><text>收款率</text><text>{{health.collection}}</text></view>
+      <view class="kv"><text>本月应收 / 未收</text><text>{{health.receivable}} / {{health.outstanding}}</text></view>
+      <view class="kv"><text>本月应付大房东</text><text>{{health.payable}}</text></view>
+      <view class="kv"><text>杂费支出</text><text>{{health.misc}}</text></view>
+      <view class="kv"><text>真实净利</text><text class="num" style="font-size:32rpx;">{{health.net}}</text></view>
+    </view>
+    <view class="card">
+      <view class="title">未来 30 天现金流</view>
+      <view class="kv"><text>待收（含逾期）</text><text>{{health.incoming}}</text></view>
+      <view class="kv"><text>待付大房东（含逾期）</text><text>{{health.upcoming}}</text></view>
+      <view class="kv"><text>待收够付吗</text><text class="{{health.short ? 'text-danger' : ''}}">{{health.coverage}}</text></view>
+      <view class="muted">只按已出账单计算，不含你手上的现金。</view>
+    </view>
+    <view class="card" wx:if="{{health.top}}">
+      <view class="kv"><text>最赚钱</text><text>{{health.top}}</text></view>
+      <view class="kv" wx:if="{{health.bottom}}"><text>最靠后</text><text>{{health.bottom}}</text></view>
+    </view>
+  </block>
+</view>

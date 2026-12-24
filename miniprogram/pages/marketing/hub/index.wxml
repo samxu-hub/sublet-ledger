@@ -1,0 +1,97 @@
+<view class="page">
+  <view class="seg">
+    <view class="seg-item {{tab === 'copy' ? 'seg-on' : ''}}" data-v="copy" bindtap="setTab">招租文案海报</view>
+    <view class="seg-item {{tab === 'leads' ? 'seg-on' : ''}}" data-v="leads" bindtap="setTab">看房意向本</view>
+  </view>
+
+  <block wx:if="{{tab === 'copy'}}">
+    <view class="card" wx:if="{{places.length}}">
+      <view class="field">
+        <text class="label">要出租的房间</text>
+        <picker mode="selector" range="{{places}}" range-key="label" value="{{place_index}}" bindchange="onPlace"><view class="picker">{{places[place_index].label}}</view></picker>
+      </view>
+      <view class="field"><text class="label">月租（元）</text><input class="input input-big" type="digit" value="{{rent_yuan}}" placeholder="不填则写私信" data-k="rent_yuan" bindinput="onInput" /></view>
+      <view class="field"><text class="label">亮点（用逗号隔开，只写真实情况）</text><input class="input" value="{{highlights}}" placeholder="例如：朝南，近地铁，独立卫浴" data-k="highlights" bindinput="onInput" /></view>
+      <view>
+        <text class="chip {{platform === item.id ? 'chip-on' : ''}}" wx:for="{{platforms}}" wx:key="id" data-id="{{item.id}}" bindtap="setPlatform">{{item.label}}</text>
+      </view>
+      <view class="row">
+        <view class="btn btn-primary" style="flex:1;" bindtap="generate">{{busy ? '正在写…' : '写招租文案'}}</view>
+        <view class="btn btn-ghost" style="flex:1;" bindtap="makePoster">做招租海报</view>
+      </view>
+    </view>
+    <view wx:else class="empty">还没有房间，请先新增房源。</view>
+
+    <view class="card" wx:if="{{copy_text}}">
+      <view class="row"><view class="title">文案（可直接改）</view><text class="tag tag-info">{{badge}}</text></view>
+      <textarea class="textarea" style="margin-top:14rpx;" auto-height maxlength="-1" value="{{copy_text}}" bindinput="onCopyEdit" />
+      <view class="btn btn-primary" style="margin-top:16rpx;" bindtap="copy">一键复制</view>
+    </view>
+
+    <view class="card" wx:if="{{poster_open}}">
+      <view class="title">招租海报</view>
+      <view class="field" style="margin-top:14rpx;"><text class="label">海报上的联系方式（可不填，只画在图上，不保存）</text><input class="input" value="{{contact}}" data-k="contact" bindinput="onInput" /></view>
+      <canvas type="2d" id="poster" class="poster" />
+      <view class="row" style="margin-top:16rpx;">
+        <view class="btn btn-ghost" style="flex:1;" bindtap="makePoster">重新绘制</view>
+        <view class="btn btn-primary" style="flex:1;" bindtap="savePoster">存到相册</view>
+      </view>
+      <view class="result-box" style="margin-top:20rpx;">
+        <view class="title-sm">AI 配图（可选）</view>
+        <view class="muted">用免费生图额度出一张氛围图，不会上传房间照片。发布时请注明“效果示意，以实际看房为准”。</view>
+        <text class="result-text" user-select>{{poster_prompt}}</text>
+        <view class="row" style="margin-top:14rpx;">
+          <view class="btn btn-ghost btn-sm" style="flex:1;" bindtap="copyPrompt">复制提示词</view>
+          <view wx:if="{{cloud_enabled}}" class="btn btn-primary btn-sm" style="flex:1;" bindtap="makeAiImage">{{ai_image_busy ? '生成中，约 1 分钟' : '生成配图'}}</view>
+        </view>
+        <image wx:if="{{ai_image}}" class="ai-image" src="{{ai_image}}" mode="widthFix" show-menu-by-longpress />
+        <view wx:if="{{ai_image}}" class="muted">长按图片保存，链接 12 小时内有效。</view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:if="{{tab === 'leads'}}">
+    <view>
+      <text class="chip {{!lead_filter ? 'chip-on' : ''}}" data-id="" bindtap="filterLeads">全部</text>
+      <text class="chip {{lead_filter === item.id ? 'chip-on' : ''}}" wx:for="{{statuses}}" wx:key="id" data-id="{{item.id}}" bindtap="filterLeads">{{item.label}}</text>
+    </view>
+    <view wx:if="{{!leads.length}}" class="empty">还没有看房客户，有人来问就记一笔。</view>
+    <view class="card" wx:for="{{leads}}" wx:key="id" data-id="{{item.id}}" bindtap="openLead">
+      <view class="row">
+        <view class="title">{{item.name}}</view>
+        <text class="tag {{item.status === 'signed' ? 'tag-ok' : item.status === 'lost' ? 'tag-vacant' : item.status === 'negotiating' ? 'tag-warn' : 'tag-info'}}">{{item.status_label}}</text>
+      </view>
+      <view class="muted">{{item.place_label}} · {{item.budget_text}}</view>
+      <view class="muted" wx:if="{{item.expected_move_in}}">想 {{item.expected_move_in}} 入住</view>
+      <view wx:if="{{item.notes}}" style="margin-top:8rpx;">{{item.notes}}</view>
+    </view>
+    <view class="bottom-bar"><view class="btn btn-primary" data-id="" bindtap="openLead">记一位看房客户</view></view>
+  </block>
+
+  <view class="voice-mask" wx:if="{{form_open}}" bindtap="closeForm">
+    <view class="voice-sheet" catchtap="noop">
+      <view class="section-title">{{form.id ? '编辑看房客户' : '记一位看房客户'}}</view>
+      <view class="field"><text class="label">怎么称呼</text><input class="input" value="{{form.name}}" maxlength="30" placeholder="例如：李女士" data-k="name" bindinput="onField" /></view>
+      <view class="field">
+        <text class="label">进展</text>
+        <view><text class="chip {{form.status === item.id ? 'chip-on' : ''}}" wx:for="{{statuses}}" wx:key="id" data-id="{{item.id}}" bindtap="onFormStatus">{{item.label}}</text></view>
+      </view>
+      <view class="field"><text class="label">预算（元/月）</text><input class="input" type="digit" value="{{form.budget_yuan}}" data-k="budget_yuan" bindinput="onField" /></view>
+      <view class="field">
+        <text class="label">看的哪间</text>
+        <picker mode="selector" range="{{lead_places}}" range-key="label" value="{{lead_place_index}}" bindchange="onLeadPlace"><view class="picker">{{lead_places[lead_place_index].label}}</view></picker>
+      </view>
+      <view class="field">
+        <text class="label">想什么时候入住</text>
+        <picker mode="date" value="{{form.expected_move_in}}" data-k="expected_move_in" bindchange="onField"><view class="picker">{{form.expected_move_in || '还没定'}}</view></picker>
+      </view>
+      <view class="field"><text class="label">联系线索（例如：闲鱼昵称）</text><input class="input" value="{{form.contact_hint}}" maxlength="60" data-k="contact_hint" bindinput="onField" /></view>
+      <view class="field"><text class="label">聊到哪一步</text><textarea class="textarea" style="height:140rpx;" value="{{form.notes}}" maxlength="500" data-k="notes" bindinput="onField" /></view>
+      <view class="row">
+        <view wx:if="{{form.id}}" class="btn btn-danger" style="flex:1;" bindtap="removeLead">删除</view>
+        <view wx:else class="btn btn-ghost" style="flex:1;" bindtap="closeForm">取消</view>
+        <view class="btn btn-primary" style="flex:1;" bindtap="saveLead">保存</view>
+      </view>
+    </view>
+  </view>
+</view>

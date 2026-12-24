@@ -1,6 +1,6 @@
 {
   "name": "syncLedger",
-  "version": "0.6.2",
+  "version": "0.7.3",
   "description": "二房东账本文字数字同步云函数",
   "main": "index.js",
   "dependencies": {

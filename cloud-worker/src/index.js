@@ -1,5 +1,5 @@
 const SERVICE_NAME = 'sublet-ledger-sync';
-const SERVICE_VERSION = '0.5.1';
+const SERVICE_VERSION = '0.7.3';
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_RECORDS_PER_PUSH = 500;
 const MAX_PAYLOAD_CHARS = 16 * 1024;
@@ -33,12 +33,17 @@ const ALLOWED_ENTITY_TYPES = {
   utility_allocations: true,
   utility_allocation_items: true,
   move_out_settlements: true,
-  move_out_settlement_items: true
+  move_out_settlement_items: true,
+  maintenance_tickets: true,
+  misc_expenses: true,
+  prospect_leads: true,
+  inspection_checklists: true
 };
 
 const PHOTO_KEYS = {
   photo_path: true,
   photo_paths: true,
+  receipt_photo_path: true,
   image_data: true,
   local_path: true,
   photo_attachment_ids: true,

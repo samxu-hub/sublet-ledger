@@ -381,6 +381,7 @@ page {
 .qi-orange { background: #ff8f1f; }
 .qi-purple { background: #7b61ff; }
 .qi-cyan { background: #13c2c2; }
+.qi-red { background: #ff4d4f; }
 
 .todo-card {
   background: #fff;
@@ -610,3 +611,56 @@ page {
 }
 
 .safe-gap { height: 24rpx; }
+
+/* v0.7.0 AI 工具箱与结果区 */
+.tool-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+.tool-card {
+  width: calc(33.33% - 11rpx);
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 8rpx 20rpx;
+  text-align: center;
+  box-shadow: 0 6rpx 20rpx rgba(22, 119, 255, 0.06);
+}
+.tool-name { font-size: 30rpx; font-weight: 700; color: #1f2329; }
+.tool-sub { font-size: 22rpx; color: #8c95a6; }
+.title-sm { font-size: 28rpx; font-weight: 700; color: #1f2329; }
+.line-item { margin-top: 10rpx; font-size: 28rpx; color: #1f2329; }
+.input-big { font-size: 40rpx; font-weight: 700; color: #1677ff; background: #eef4ff; }
+.result-box {
+  margin-top: 16rpx;
+  background: #f8fafc;
+  border-radius: 20rpx;
+  padding: 22rpx;
+}
+.result-text { display: block; font-size: 28rpx; line-height: 1.6; color: #1f2329; word-break: break-all; }
+.notice-warn { background: #fff4e6; color: #b85c00; border-radius: 16rpx; padding: 18rpx 20rpx; font-size: 28rpx; }
+.notice-danger { background: #fff1f0; color: #cf1322; border-radius: 16rpx; padding: 18rpx 20rpx; font-size: 28rpx; }
+.notice-ok { background: #e8f8f0; color: #008a5c; border-radius: 16rpx; padding: 18rpx 20rpx; font-size: 28rpx; }
+.text-danger { color: #ff4d4f; font-weight: 700; }
+.thumb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16rpx; margin-top: 14rpx; }
+.thumb-row .thumb { width: 132rpx; height: 132rpx; }
+.thumb-wrap { position: relative; }
+.thumb-del {
+  position: absolute;
+  top: -14rpx;
+  right: -14rpx;
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 46rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(31, 35, 41, 0.75);
+  color: #fff;
+  font-size: 32rpx;
+}
+.thumb-add { line-height: 132rpx; text-align: center; color: #1677ff; font-size: 26rpx; background: #eef4ff; }
+.photo-line { display: flex; align-items: center; gap: 16rpx; margin-top: 16rpx; }
+.action-row { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 18rpx; }
+.btn-text-danger { color: #ff4d4f; background: transparent; }

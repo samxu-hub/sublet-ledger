@@ -1,0 +1,35 @@
+<view class="page">
+  <view class="card">
+    <view class="row">
+      <view class="cell-main">
+        <view class="title">云端 AI</view>
+        <view class="muted">关闭时用本地智能引擎，所有功能照常可用</view>
+      </view>
+      <switch checked="{{enabled}}" color="#1677FF" bindchange="onToggle" />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="field">
+      <text class="label">免费模型</text>
+      <picker mode="selector" range="{{models}}" range-key="label" value="{{model_index}}" bindchange="onModel"><view class="picker">{{models[model_index].label}}</view></picker>
+    </view>
+    <view class="btn btn-ghost" bindtap="test">{{testing ? '测试中…' : '测试连通性'}}</view>
+    <view wx:if="{{test_result}}" class="{{test_ok ? 'notice-ok' : 'notice-warn'}}" style="margin-top:16rpx;">{{test_result}}</view>
+  </view>
+
+  <view class="card">
+    <view class="title">费用说明</view>
+    <view class="line-item">· 使用微信云开发赠送的 10 亿 Token，有效期约至 {{expires}}。</view>
+    <view class="line-item">· 只列出赠送额度能抵扣的模型，不需要绑卡或填密钥。</view>
+    <view class="line-item">· 过了 {{expires}} 自动停用云端 AI，改用本地引擎。</view>
+    <view class="line-item">· 每次请求失败最多重试 1 次。</view>
+  </view>
+
+  <view class="card">
+    <view class="title">隐私说明</view>
+    <view class="line-item">· 照片、票据只在本机识别和保存，不上传。</view>
+    <view class="line-item">· 发给云端前，会隐藏手机号、证件号、银行卡号，并把已录入的姓名和房源名换成代号。</view>
+    <view class="line-item">· 开启后，你输入的文字和汇总金额会发到你自己的微信云开发环境处理。</view>
+  </view>
+</view>

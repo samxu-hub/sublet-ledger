@@ -24,5 +24,6 @@ Page({
   exportCsv: function () { go('/pages/export/index'); },
   settings: function () { go('/pages/settings/index'); },
   voiceSettings: function () { go('/pages/settings/voice/index'); },
+  aiSettings: function () { go('/pages/settings/ai/index'); },
   syncSettings: function () { go('/pages/settings/sync/index'); }
 });

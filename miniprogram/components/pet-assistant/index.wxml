@@ -45,6 +45,19 @@
         </view>
       </view>
 
+      <view class="pet-section-label">问三宝 AI 管家</view>
+      <view class="pet-ask-row">
+        <input class="pet-ask-input" value="{{ask_text}}" maxlength="100" placeholder="例如：下周要付大房东多少钱" confirm-type="send" cursor-spacing="24" bindinput="onAskInput" bindconfirm="submitAsk" />
+        <view class="pet-ask-btn" style="background: {{active.accent}};" bindtap="submitAsk">{{ask_busy ? '想想…' : '问'}}</view>
+      </view>
+      <view class="pet-chips">
+        <text class="pet-chip" wx:for="{{presets}}" wx:key="label" data-q="{{item.q}}" bindtap="askPreset">{{item.label}}</text>
+      </view>
+      <view wx:if="{{ask_answer}}" class="pet-answer">
+        <text user-select>{{ask_answer}}</text>
+        <view wx:if="{{ask_badge}}" class="pet-answer-badge">{{ask_badge}}</view>
+      </view>
+
       <view class="pet-section-label">切换值班宝贝</view>
       <view class="pet-switcher">
         <view

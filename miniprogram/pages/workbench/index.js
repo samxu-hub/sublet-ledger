@@ -1,8 +1,20 @@
 const { getWorkbench } = require('../../services/workbench-service');
 const { go } = require('../../utils/nav');
 
+const AI_TOOLS = [
+  { name: '智能入账', sub: '说话拍照就记', icon: '智', tone: 'qi-blue', url: '/pages/ai/smart-entry/index' },
+  { name: '维修工单', sub: 'AI 排查分诊', icon: '修', tone: 'qi-orange', url: '/pages/maintenance/list/index' },
+  { name: '杂费记账', sub: '算清真实净利', icon: '费', tone: 'qi-green', url: '/pages/expense/list/index' },
+  { name: '招租看房', sub: '文案海报意向', icon: '租', tone: 'qi-purple', url: '/pages/marketing/hub/index' },
+  { name: '合同验房', sub: '模板与留证', icon: '约', tone: 'qi-cyan', url: '/pages/contract/toolkit/index' },
+  { name: '催租体检', sub: '话术与预警', icon: '检', tone: 'qi-red', url: '/pages/ai/insights/index' }
+];
+
 Page({
-  data: { vm: null, todoFilter: 'all', todos: [] },
+  data: { vm: null, todoFilter: 'all', todos: [], aiTools: AI_TOOLS },
+  openTool: function (e) {
+    go(e.currentTarget.dataset.url);
+  },
   onShow: function () {
     const vm = getWorkbench();
     this.setData({ vm: vm });

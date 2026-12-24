@@ -388,7 +388,7 @@ function run() {
         }).then(function (missing) {
           assert(!missing.ok);
           assert(missing.message.indexOf('同步口令') >= 0);
-          settingsService.saveSyncSettings({ sync_token: 'demo-sync-token', sync_mode: 'overseas_only' });
+          settingsService.saveSyncSettings({ sync_token: 'demo-sync-token', sync_mode: 'overseas_only', sync_overseas_url: 'https://api.example.invalid' });
           return syncNow({
             config: { provider: 'http' },
             requestFn: function () { return Promise.reject(new Error('超时')); }
@@ -426,7 +426,7 @@ function run() {
         const restored = settingsService.getSettings();
         assertEqual(restored.sync_enabled, false);
         assertEqual(restored.sync_mode, 'auto');
-        assertEqual(restored.sync_overseas_url, 'https://api.sublog.cloud');
+        assertEqual(restored.sync_overseas_url, '');
         assertEqual(restored.sync_workspace_id, 'demo-family-space');
         assertEqual(restored.sync_token, 'local-only-token');
       });
@@ -437,7 +437,7 @@ function run() {
           assertEqual(health.status, 200);
           assertEqual(health.data.ok, true);
           assertEqual(health.data.service, 'sublet-ledger-sync');
-          assertEqual(health.data.version, '0.5.1');
+          assertEqual(health.data.version, '0.7.3');
           return worker.handleRequest(requestOf('POST', '/api/v1/sync/push', { records: [] }), env).then(readResponse);
         }).then(function (denied) {
           assertEqual(denied.status, 401);
@@ -497,7 +497,7 @@ function run() {
         return cloudLogic.handleAction({ action: 'health' }, { store: store }).then(function (health) {
           assertEqual(health.ok, true);
           assertEqual(health.provider, 'wxcloud');
-          assertEqual(health.version, '0.6.2');
+          assertEqual(health.version, '0.7.3');
           return cloudLogic.handleAction({ action: 'push', records: [] }, { store: store });
         }).then(function (denied) {
           assertEqual(denied.ok, false);
@@ -696,7 +696,7 @@ function run() {
       });
     }).then(function () {
       return test('v0.6.1 wxcloud hardening: whitelist, future clamp, auth no-retry, chunked push, cursor reset on provider switch', function () {
-        assertEqual(Object.keys(cloudLogic.ALLOWED_ENTITY_TYPES).length, 24);
+        assertEqual(Object.keys(cloudLogic.ALLOWED_ENTITY_TYPES).length, 28);
         const store = createMemoryWxStore();
         const auth = { workspaceId: 'demo-family-space', syncToken: 'demo-sync-token' };
         const future = new Date(Date.now() + 400 * 24 * 3600 * 1000).toISOString();

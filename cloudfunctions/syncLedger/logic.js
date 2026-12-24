@@ -2,7 +2,7 @@ const crypto = require('crypto');
 
 // v0.6.1：与 Gemini v0.5.1 cloud-worker/src/index.js 保持同等的安全与同步保证
 const SERVICE_NAME = 'sublet-ledger-sync';
-const SERVICE_VERSION = '0.6.2';
+const SERVICE_VERSION = '0.7.3';
 const MAX_RECORDS_PER_PUSH = 200;
 const MAX_PAYLOAD_CHARS = 16 * 1024;
 const MAX_FIELD_CHARS = 4000;
@@ -12,10 +12,11 @@ const DEFAULT_PULL_LIMIT = 100;
 const MAX_PULL_LIMIT = 100;
 const MAX_PULL_PAGES = 50;
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
+const MIN_SYNC_TOKEN_LEN = 8;
 // 与 cloud-worker 完全一致
 const WORKSPACE_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
-// 24 项实体白名单（与 v0.5.1 cloud-worker 一致）
+// 28 项实体白名单（与 cloud-worker 一致，v0.7.0 新增 4 张运营表）
 const ALLOWED_ENTITY_TYPES = {
   properties: true,
   rooms: true,
@@ -40,12 +41,17 @@ const ALLOWED_ENTITY_TYPES = {
   utility_allocations: true,
   utility_allocation_items: true,
   move_out_settlements: true,
-  move_out_settlement_items: true
+  move_out_settlement_items: true,
+  maintenance_tickets: true,
+  misc_expenses: true,
+  prospect_leads: true,
+  inspection_checklists: true
 };
 
 const PHOTO_KEYS = {
   photo_path: true,
   photo_paths: true,
+  receipt_photo_path: true,
   image_data: true,
   local_path: true,
   photo_attachment_ids: true,
@@ -216,6 +222,9 @@ async function authorize(store, event, envToken, options) {
   const workspace = await store.getWorkspace(workspaceId);
   if (!workspace) {
     if (options && options.allowCreate) {
+      if (syncToken.length < MIN_SYNC_TOKEN_LEN) {
+        return { ok: false, result: fail('UNAUTHORIZED', '首次同步请设置至少 ' + MIN_SYNC_TOKEN_LEN + ' 位同步口令') };
+      }
       return { ok: true, workspaceId: workspaceId, syncToken: syncToken, create: true };
     }
     return { ok: false, result: fail('UNAUTHORIZED', '工作区尚未开通，请先成功同步一次') };

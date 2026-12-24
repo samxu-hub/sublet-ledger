@@ -48,6 +48,15 @@
       <view class="btn btn-warn" style="margin-top:16rpx;" bindtap="goBackup">马上去备份</view>
     </view>
 
+    <view class="section-title">AI 全能工具箱</view>
+    <view class="tool-grid">
+      <view class="tool-card" wx:for="{{aiTools}}" wx:key="url" data-url="{{item.url}}" bindtap="openTool">
+        <view class="quick-icon {{item.tone}}">{{item.icon}}</view>
+        <view class="tool-name">{{item.name}}</view>
+        <view class="tool-sub">{{item.sub}}</view>
+      </view>
+    </view>
+
     <view class="section-title">7天内待办提醒</view>
     <view class="seg">
       <view class="seg-item {{todoFilter === 'all' ? 'seg-on' : ''}}" data-v="all" bindtap="setTodoFilter">全部</view>

@@ -1,0 +1,6 @@
+.entry-text {
+  height: 180rpx;
+}
+.entry-btn {
+  flex: 1;
+}

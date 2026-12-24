@@ -65,6 +65,9 @@ Page({
   openVoice: function () {
     go('/pages/settings/voice/index');
   },
+  openAi: function () {
+    go('/pages/settings/ai/index');
+  },
   openSync: function () {
     go('/pages/settings/sync/index');
   }

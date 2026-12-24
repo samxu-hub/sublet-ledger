@@ -34,7 +34,14 @@
     "pages/export/index",
     "pages/settings/index",
     "pages/settings/voice/index",
-    "pages/settings/sync/index"
+    "pages/settings/sync/index",
+    "pages/settings/ai/index",
+    "pages/ai/smart-entry/index",
+    "pages/ai/insights/index",
+    "pages/maintenance/list/index",
+    "pages/expense/list/index",
+    "pages/marketing/hub/index",
+    "pages/contract/toolkit/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1677FF",
