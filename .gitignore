@@ -1,0 +1,50 @@
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# WeChat DevTools local / private
+project.private.config.json
+.miniprogram/
+.tea/
+
+# Dependencies & build (预留：若后续引入 npm 构建)
+node_modules/
+miniprogram_npm/
+dist/
+unpackage/
+.temp/
+.rn_temp/
+
+# Logs & caches
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.cache/
+.eslintcache
+
+# Local secrets & env (本项目默认零密钥；若未来接入云同步再使用)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+secrets/
+
+# Local backups generated during development
+*.bak
+backup-*.json
+export-*.csv
+export-*.xlsx
+
+# Test / coverage
+coverage/
+.nyc_output/

@@ -1,0 +1,154 @@
+page {
+  background: #f4f1ea;
+  color: #1f1f1f;
+  font-size: 32rpx;
+  line-height: 1.5;
+}
+
+.page {
+  padding: 24rpx 24rpx 180rpx;
+}
+
+.card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.muted {
+  color: #6b6b6b;
+  font-size: 28rpx;
+}
+
+.num {
+  font-size: 44rpx;
+  font-weight: 700;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.btn {
+  min-height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 16rpx;
+  font-size: 32rpx;
+  text-align: center;
+  padding: 0 24rpx;
+}
+
+.btn-primary {
+  background: #1b6b4a;
+  color: #fff;
+}
+
+.btn-warn {
+  background: #b45309;
+  color: #fff;
+}
+
+.btn-ghost {
+  background: #e8efe9;
+  color: #1b6b4a;
+}
+
+.btn-danger {
+  background: #9f1239;
+  color: #fff;
+}
+
+.grid-2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.grid-2 .btn {
+  width: calc(50% - 8rpx);
+  box-sizing: border-box;
+}
+
+.chip {
+  display: inline-block;
+  padding: 12rpx 22rpx;
+  border-radius: 999rpx;
+  background: #e8efe9;
+  color: #1b6b4a;
+  margin: 0 12rpx 12rpx 0;
+  font-size: 28rpx;
+}
+
+.chip-on {
+  background: #1b6b4a;
+  color: #fff;
+}
+
+.field {
+  margin-bottom: 20rpx;
+}
+
+.field .label {
+  display: block;
+  margin-bottom: 8rpx;
+  color: #444;
+}
+
+.input, .textarea {
+  width: 100%;
+  min-height: 88rpx;
+  background: #f7f7f5;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  box-sizing: border-box;
+  font-size: 32rpx;
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 16rpx;
+  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.06);
+}
+
+.bottom-bar .btn {
+  flex: 1;
+}
+
+.tag {
+  font-size: 24rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #e8efe9;
+  color: #1b6b4a;
+}
+
+.tag-warn {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.tag-danger {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.empty {
+  text-align: center;
+  padding: 80rpx 24rpx;
+  color: #6b6b6b;
+}

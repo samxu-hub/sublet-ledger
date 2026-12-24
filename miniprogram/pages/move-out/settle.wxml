@@ -1,0 +1,19 @@
+<view class="page" wx:if="{{preview}}">
+  <view class="card">
+    <view class="title">{{preview.property.name}} · {{preview.room.name}}</view>
+    <view class="muted">{{preview.tenant.name}}</view>
+    <view class="muted">{{preview_text}}</view>
+  </view>
+  <view class="card">
+    <view class="field"><text class="label">卫生扣款（元）</text><input class="input" type="digit" value="{{form.cleaning_yuan}}" data-k="cleaning_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">损坏扣款（元）</text><input class="input" type="digit" value="{{form.damage_yuan}}" data-k="damage_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">违约金（元）</text><input class="input" type="digit" value="{{form.penalty_yuan}}" data-k="penalty_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">其他扣款（元）</text><input class="input" type="digit" value="{{form.other_deduction_yuan}}" data-k="other_deduction_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">其他应退（元）</text><input class="input" type="digit" value="{{form.other_refund_yuan}}" data-k="other_refund_yuan" bindinput="onInput" /></view>
+  </view>
+  <view class="card">
+    <view class="muted">{{net_label}}</view>
+    <view class="num">{{net_text}}</view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="next">生成确认明细</view></view>
+</view>

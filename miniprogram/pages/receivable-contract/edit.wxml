@@ -1,0 +1,17 @@
+<view class="page">
+  <view class="card">
+    <view class="title">选择租客</view>
+    <text class="chip {{tenant_id === item.id ? 'chip-on' : ''}}" wx:for="{{tenants}}" wx:key="id" data-id="{{item.id}}" bindtap="pickTenant">{{item.name}}</text>
+    <view class="btn btn-ghost" bindtap="addTenant">新建租客</view>
+  </view>
+  <view class="card">
+    <view class="field"><text class="label">起租日</text><input class="input" value="{{start_date}}" data-k="start_date" bindinput="onInput" /></view>
+    <view class="field"><text class="label">到期日</text><input class="input" value="{{end_date}}" data-k="end_date" bindinput="onInput" /></view>
+    <view class="field"><text class="label">月租（元）</text><input class="input" type="digit" value="{{monthly_rent_yuan}}" data-k="monthly_rent_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">押金（元）</text><input class="input" type="digit" value="{{deposit_yuan}}" data-k="deposit_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">收租日</text><input class="input" type="digit" value="{{payment_day}}" data-k="payment_day" bindinput="onInput" /></view>
+    <view class="field"><text class="label">固定杂费名称</text><input class="input" value="{{fee_name}}" data-k="fee_name" bindinput="onInput" /></view>
+    <view class="field"><text class="label">固定杂费（元）</text><input class="input" type="digit" value="{{fee_yuan}}" data-k="fee_yuan" bindinput="onInput" /></view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">确认入住</view></view>
+</view>

@@ -1,0 +1,21 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <view class="title">{{detail.property.name}} · {{detail.room.name}}</view>
+    <view class="muted">{{detail.tenant.name}} · {{detail.bill.bill_month}} · {{status_label}}</view>
+    <view class="num">未收 {{balance_text}}</view>
+    <view class="muted">合计 {{total_text}} · 已收 {{paid_text}}</view>
+  </view>
+  <view class="card">
+    <view class="title">明细</view>
+    <view class="row" wx:for="{{detail.items}}" wx:key="id"><text>{{item.title}}</text><text>{{item.amount_text}} 元</text></view>
+  </view>
+  <view class="card">
+    <view class="title">收款记录</view>
+    <view wx:if="{{!detail.payments.length}}" class="muted">暂无</view>
+    <view wx:for="{{detail.payments}}" wx:key="id">{{item.amount_text}} 元{{item.waive_text}} {{item.notes}}</view>
+  </view>
+  <view class="bottom-bar">
+    <view class="btn btn-ghost" bindtap="remind">催租</view>
+    <view class="btn btn-primary" bindtap="collect">登记收款</view>
+  </view>
+</view>

@@ -1,0 +1,22 @@
+<view class="page">
+  <view class="card">
+    <view class="title">选择原房东</view>
+    <text class="chip {{landlord_id === item.id ? 'chip-on' : ''}}" wx:for="{{landlords}}" wx:key="id" data-id="{{item.id}}" bindtap="pickLandlord">{{item.name}}</text>
+    <view class="btn btn-ghost" bindtap="addLandlord">新建原房东</view>
+  </view>
+  <view class="card">
+    <view class="field"><text class="label">开始日期</text><input class="input" value="{{start_date}}" data-k="start_date" bindinput="onInput" /></view>
+    <view class="field"><text class="label">结束日期</text><input class="input" value="{{end_date}}" data-k="end_date" bindinput="onInput" /></view>
+    <view class="field"><text class="label">月租金（元）</text><input class="input" type="digit" value="{{monthly_rent_yuan}}" data-k="monthly_rent_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">押金（元）</text><input class="input" type="digit" value="{{deposit_yuan}}" data-k="deposit_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">付款日</text><input class="input" type="digit" value="{{payment_day}}" data-k="payment_day" bindinput="onInput" /></view>
+    <view class="field">
+      <text class="label">付款周期</text>
+      <text class="chip {{payment_cycle === 'monthly' ? 'chip-on' : ''}}" data-v="monthly" bindtap="setCycle">月付</text>
+      <text class="chip {{payment_cycle === 'quarterly' ? 'chip-on' : ''}}" data-v="quarterly" bindtap="setCycle">季付</text>
+      <text class="chip {{payment_cycle === 'semi_annual' ? 'chip-on' : ''}}" data-v="semi_annual" bindtap="setCycle">半年付</text>
+      <text class="chip {{payment_cycle === 'annual' ? 'chip-on' : ''}}" data-v="annual" bindtap="setCycle">年付</text>
+    </view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">保存并生成应付账单</view></view>
+</view>

@@ -1,0 +1,11 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <view class="title">{{detail.property.name}}</view>
+    <view class="muted">原房东 {{detail.landlord.name}} · {{detail.contract.payment_cycle}}</view>
+    <view class="muted">{{detail.contract.start_date}} 至 {{detail.contract.end_date}}</view>
+  </view>
+  <view class="card" wx:for="{{detail.bills}}" wx:key="id" bindtap="openBill" data-id="{{item.id}}">
+    <view class="row"><text>{{item.bill_type === 'deposit' ? '押金' : '租金'}} {{item.due_date}}</text><text>{{item.status}}</text></view>
+    <view class="num">{{item.amount_text}}</view>
+  </view>
+</view>

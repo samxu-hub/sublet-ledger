@@ -1,0 +1,10 @@
+<view class="page">
+  <view class="card">
+    <view class="field"><text class="label">姓名</text><input class="input" value="{{name}}" data-k="name" bindinput="onInput" /></view>
+    <view class="field"><text class="label">电话</text><input class="input" type="number" value="{{phone}}" data-k="phone" bindinput="onInput" /></view>
+    <view class="field"><text class="label">微信备注</text><input class="input" value="{{wechat_id}}" data-k="wechat_id" bindinput="onInput" /></view>
+    <view class="field"><text class="label">紧急联系人</text><input class="input" value="{{emergency_contact_name}}" data-k="emergency_contact_name" bindinput="onInput" /></view>
+    <view class="field"><text class="label">紧急电话</text><input class="input" type="number" value="{{emergency_contact_phone}}" data-k="emergency_contact_phone" bindinput="onInput" /></view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">保存</view></view>
+</view>

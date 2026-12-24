@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="card">
+    <view class="title">选择房源</view>
+    <text class="chip {{property_id === item.id ? 'chip-on' : ''}}" wx:for="{{properties}}" wx:key="id" data-id="{{item.id}}" bindtap="pickProperty">{{item.name}}</text>
+  </view>
+  <view class="card" wx:for="{{sheet.meters}}" wx:key="id">
+    <view class="row"><text class="title">{{item.name}}</text><text class="muted">{{item.room_name}}</text></view>
+    <view class="muted">上次 {{item.previous_value}} · 单价 {{item.unit_price_yuan}}</view>
+    <input class="input" type="digit" placeholder="本次读数" value="{{drafts[item.id] || ''}}" data-id="{{item.id}}" bindinput="onReading" />
+    <view class="grid-2" style="margin-top:16rpx;">
+      <view class="btn btn-ghost" data-id="{{item.id}}" bindtap="takePhoto">拍照存证</view>
+      <view class="btn btn-primary" data-id="{{item.id}}" bindtap="saveOne">保存本表</view>
+    </view>
+    <view class="muted" wx:if="{{photos[item.id]}}">已拍照</view>
+  </view>
+  <view wx:if="{{sheet && !sheet.meters.length}}" class="empty">这套房还没有表计，请先添加。</view>
+  <view class="bottom-bar">
+    <view class="btn btn-ghost" bindtap="history">历史</view>
+    <view class="btn btn-primary" bindtap="addMeter">添加表计</view>
+  </view>
+</view>

@@ -1,0 +1,23 @@
+<view class="page">
+  <view class="card">
+    <text class="chip {{property_id === item.id ? 'chip-on' : ''}}" wx:for="{{properties}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">{{item.name}}</text>
+    <view class="field"><text class="label">月份 YYYY-MM</text><input class="input" value="{{month}}" bindinput="onMonth" /></view>
+  </view>
+  <view class="card" wx:if="{{stats}}">
+    <view class="title">视角 A · 本月实收实付现金流</view>
+    <view class="muted">按钱实际进出的日期统计，季付会在付款当月一次性体现。</view>
+    <view class="row"><text>经营流入</text><text class="num">{{stats.cash_in}}</text></view>
+    <view class="row"><text>经营流出</text><text class="num">{{stats.cash_out}}</text></view>
+    <view class="row"><text>经营净现金流</text><text class="num">{{stats.cash_net}}</text></view>
+    <view class="muted">押金流入 {{stats.deposit_in}} · 押金流出 {{stats.deposit_out}}（不进利润）</view>
+  </view>
+  <view class="card" wx:if="{{stats}}">
+    <view class="title">视角 B · 摊销后真实利润</view>
+    <view class="muted">原房东租金按月摊销，收入按当月账单计算。</view>
+    <view class="row"><text>当月经营收入</text><text>{{stats.income}}</text></view>
+    <view class="row"><text>房东月租金摊销</text><text>{{stats.landlord}}</text></view>
+    <view class="row"><text>未收回水电</text><text>{{stats.utility}}</text></view>
+    <view class="row"><text>其他应付成本</text><text>{{stats.other_payable}}</text></view>
+    <view class="row"><text>摊销利润</text><text class="num">{{stats.profit}}</text></view>
+  </view>
+</view>

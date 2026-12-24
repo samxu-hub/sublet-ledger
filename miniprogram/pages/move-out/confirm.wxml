@@ -1,0 +1,9 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <text>{{detail.confirm_text}}</text>
+  </view>
+  <view class="bottom-bar">
+    <view class="btn btn-ghost" bindtap="copy">复制明细</view>
+    <view class="btn btn-primary" bindtap="settle">确认结清</view>
+  </view>
+</view>

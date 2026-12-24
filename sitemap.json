@@ -1,0 +1,9 @@
+{
+  "desc": "体验版自用账本，不对外收录页面。实际生效文件为 miniprogram/sitemap.json",
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}

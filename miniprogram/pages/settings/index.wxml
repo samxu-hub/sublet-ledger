@@ -1,0 +1,8 @@
+<view class="page">
+  <view class="card">
+    <view class="field"><text class="label">提醒天数</text><input class="input" type="digit" value="{{reminder_days}}" data-k="reminder_days" bindinput="onInput" /></view>
+    <view class="field"><text class="label">催租结尾句</text><input class="input" value="{{remind_footer_text}}" data-k="remind_footer_text" bindinput="onInput" /></view>
+    <view class="field"><text class="label">本机备注名</text><input class="input" value="{{device_label}}" data-k="device_label" bindinput="onInput" /></view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">保存设置</view></view>
+</view>

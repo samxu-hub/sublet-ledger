@@ -1,0 +1,79 @@
+{
+  "pages": [
+    "pages/workbench/index",
+    "pages/property/list",
+    "pages/bill/hub",
+    "pages/mine/index",
+    "pages/property/edit",
+    "pages/property/detail",
+    "pages/room/edit",
+    "pages/room/detail",
+    "pages/landlord/list",
+    "pages/landlord/edit",
+    "pages/landlord/detail",
+    "pages/payable-contract/edit",
+    "pages/payable-contract/detail",
+    "pages/payable-bill/detail",
+    "pages/payable-bill/pay",
+    "pages/tenant/list",
+    "pages/tenant/edit",
+    "pages/tenant/detail",
+    "pages/receivable-contract/edit",
+    "pages/receivable-contract/detail",
+    "pages/bill/generate",
+    "pages/bill/detail",
+    "pages/bill/collect",
+    "pages/bill/remind",
+    "pages/meter/batch",
+    "pages/meter/edit",
+    "pages/meter/history",
+    "pages/move-out/settle",
+    "pages/move-out/confirm",
+    "pages/stats/index",
+    "pages/backup/index",
+    "pages/export/index",
+    "pages/settings/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#1B6B4A",
+    "navigationBarTitleText": "二房东账本",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F1EA",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#6B6B6B",
+    "selectedColor": "#1B6B4A",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/workbench/index",
+        "text": "工作台",
+        "iconPath": "assets/tab/workbench.png",
+        "selectedIconPath": "assets/tab/workbench-active.png"
+      },
+      {
+        "pagePath": "pages/property/list",
+        "text": "房源",
+        "iconPath": "assets/tab/property.png",
+        "selectedIconPath": "assets/tab/property-active.png"
+      },
+      {
+        "pagePath": "pages/bill/hub",
+        "text": "账单",
+        "iconPath": "assets/tab/bill.png",
+        "selectedIconPath": "assets/tab/bill-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "assets/tab/mine.png",
+        "selectedIconPath": "assets/tab/mine-active.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

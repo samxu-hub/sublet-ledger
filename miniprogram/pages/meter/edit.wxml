@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="card">
+    <view class="field"><text class="label">名称</text><input class="input" value="{{name}}" data-k="name" bindinput="onInput" placeholder="如 A间电表" /></view>
+    <view>
+      <text class="chip {{meter_type === 'electricity' ? 'chip-on' : ''}}" data-v="electricity" bindtap="setType">电</text>
+      <text class="chip {{meter_type === 'water' ? 'chip-on' : ''}}" data-v="water" bindtap="setType">水</text>
+      <text class="chip {{meter_type === 'gas' ? 'chip-on' : ''}}" data-v="gas" bindtap="setType">燃气</text>
+    </view>
+    <view>
+      <text class="chip {{scope === 'room' ? 'chip-on' : ''}}" data-v="room" bindtap="setScope">房间表</text>
+      <text class="chip {{scope === 'public' ? 'chip-on' : ''}}" data-v="public" bindtap="setScope">公区表</text>
+      <text class="chip {{scope === 'whole_unit' ? 'chip-on' : ''}}" data-v="whole_unit" bindtap="setScope">整租总表</text>
+    </view>
+    <view wx:if="{{scope === 'room'}}">
+      <text class="chip {{room_id === item.id ? 'chip-on' : ''}}" wx:for="{{rooms}}" wx:key="id" data-id="{{item.id}}" bindtap="pickRoom">{{item.name}}</text>
+    </view>
+    <view class="field"><text class="label">单价（元）</text><input class="input" type="digit" value="{{unit_price_yuan}}" data-k="unit_price_yuan" bindinput="onInput" /></view>
+    <view class="field"><text class="label">当前读数</text><input class="input" type="digit" value="{{last_reading_value}}" data-k="last_reading_value" bindinput="onInput" /></view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">保存表计</view></view>
+</view>

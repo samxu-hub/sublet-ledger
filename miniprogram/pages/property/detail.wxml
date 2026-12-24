@@ -1,0 +1,22 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <view class="title">{{detail.property.name}}</view>
+    <view class="muted">{{detail.property.rent_mode === 'whole' ? '整租' : '合租'}} · {{detail.property.address}}</view>
+    <view class="muted" wx:if="{{detail.landlord}}">原房东：{{detail.landlord.name}}</view>
+  </view>
+  <view class="grid-2" style="margin-bottom:20rpx;">
+    <view class="btn btn-primary" bindtap="meter">集中抄表</view>
+    <view class="btn btn-ghost" bindtap="payable">{{detail.payable_contract ? '收房合同' : '登记收房合同'}}</view>
+    <view class="btn btn-ghost" bindtap="stats">本月利润</view>
+    <view class="btn btn-ghost" bindtap="edit">编辑房源</view>
+  </view>
+  <view class="card">
+    <view class="title">房间</view>
+    <view class="card" style="background:#f7f7f5;" wx:for="{{detail.rooms}}" wx:key="id" bindtap="openRoom" data-id="{{item.id}}">
+      <view class="row"><text>{{item.name}}</text><text class="tag">{{item.status === 'occupied' ? '在租' : item.status === 'vacant' ? '空置' : item.status}}</text></view>
+    </view>
+  </view>
+  <view class="bottom-bar" wx:if="{{detail.property.rent_mode === 'shared'}}">
+    <view class="btn btn-primary" bindtap="addRoom">添加房间</view>
+  </view>
+</view>

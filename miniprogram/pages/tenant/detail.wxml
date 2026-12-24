@@ -1,0 +1,15 @@
+<view class="page" wx:if="{{tenant}}">
+  <view class="card">
+    <view class="title">{{tenant.name}}</view>
+    <view class="muted">{{tenant.phone}} {{tenant.wechat_id}}</view>
+  </view>
+  <view class="card">
+    <view class="title">合同</view>
+    <view wx:for="{{contracts}}" wx:key="id" bindtap="openContract" data-id="{{item.id}}">{{item.start_date}} 至 {{item.end_date}} · {{item.status}}</view>
+  </view>
+  <view class="card">
+    <view class="title">账单</view>
+    <view wx:for="{{bills}}" wx:key="id" bindtap="openBill" data-id="{{item.id}}">{{item.bill_month}} · {{item.status}}</view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-ghost" bindtap="edit">编辑</view></view>
+</view>

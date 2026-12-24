@@ -1,0 +1,15 @@
+<view class="page">
+  <view class="card">
+    <view class="field"><text class="label">房源名称</text><input class="input" value="{{name}}" data-k="name" bindinput="onInput" placeholder="如：演示·望京整租" /></view>
+    <view class="field"><text class="label">地址</text><input class="input" value="{{address}}" data-k="address" bindinput="onInput" /></view>
+    <view class="field"><text class="label">户型</text><input class="input" value="{{layout}}" data-k="layout" bindinput="onInput" /></view>
+    <view class="field">
+      <text class="label">出租方式</text>
+      <text class="chip {{rent_mode === 'whole' ? 'chip-on' : ''}}" data-v="whole" bindtap="setMode">整租</text>
+      <text class="chip {{rent_mode === 'shared' ? 'chip-on' : ''}}" data-v="shared" bindtap="setMode">合租</text>
+    </view>
+    <view class="muted" wx:if="{{!id && rent_mode === 'whole'}}">保存后自动生成 1 个「整套」房间。</view>
+    <view class="muted" wx:if="{{!id && rent_mode === 'shared'}}">保存后默认生成 A/B/C 三间，之后可再改。</view>
+  </view>
+  <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">保存</view></view>
+</view>

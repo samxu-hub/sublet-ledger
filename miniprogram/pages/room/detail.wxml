@@ -1,0 +1,19 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <view class="title">{{detail.property.name}} · {{detail.room.name}}</view>
+    <view class="muted">{{detail.room.status === 'occupied' ? '在租' : '空置'}} {{detail.tenant ? '· ' + detail.tenant.name : ''}}</view>
+  </view>
+  <view class="grid-2" style="margin-bottom:20rpx;">
+    <view class="btn btn-primary" wx:if="{{detail.room.status !== 'occupied'}}" bindtap="checkin">办理入住</view>
+    <view class="btn btn-primary" wx:if="{{detail.contract}}" bindtap="contract">出租合同</view>
+    <view class="btn btn-ghost" bindtap="meter">去抄表</view>
+    <view class="btn btn-warn" wx:if="{{detail.contract}}" bindtap="moveout">退租结算</view>
+  </view>
+  <view class="card">
+    <view class="title">近期账单</view>
+    <view wx:if="{{!detail.bills.length}}" class="muted">暂无账单</view>
+    <view class="card" style="background:#f7f7f5;" wx:for="{{detail.bills}}" wx:key="id" bindtap="bill" data-id="{{item.id}}">
+      <view class="row"><text>{{item.bill_month}} {{item.bill_type === 'deposit' ? '押金' : '月账'}}</text><text>{{item.status}}</text></view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="card">
+    <view class="title">JSON 全量备份</view>
+    <view class="muted">最近导出：{{last_backup_at || '尚未备份'}}</view>
+    <view class="btn btn-primary" style="margin-top:16rpx;" bindtap="exportJson">导出并复制备份</view>
+  </view>
+  <view class="card">
+    <view class="title">从 JSON 恢复</view>
+    <textarea class="textarea" style="min-height:180rpx;" value="{{jsonText}}" bindinput="onJson" placeholder="粘贴备份 JSON"></textarea>
+    <view class="btn btn-warn" style="margin-top:16rpx;" bindtap="importJson">校验并恢复</view>
+  </view>
+  <view class="card">
+    <view class="title">批量导入房源租客</view>
+    <view class="muted">可选择微信聊天里的 CSV，或直接粘贴表格文本。请先用模板填写模拟或真实资料。</view>
+    <view class="btn btn-ghost" style="margin:16rpx 0;" bindtap="pickFile">选择微信文件</view>
+    <textarea class="textarea" style="min-height:180rpx;" value="{{csvText}}" bindinput="onCsv" placeholder="粘贴 CSV 文本"></textarea>
+    <view class="grid-2" style="margin-top:16rpx;">
+      <view class="btn btn-ghost" bindtap="previewCsv">预览校验</view>
+      <view class="btn btn-primary" bindtap="applyCsv">确认写入</view>
+    </view>
+    <view wx:if="{{preview}}" class="muted" style="margin-top:12rpx;">
+      <view wx:if="{{preview.preview}}">行数 {{preview.preview.row_count}} · 房源 {{preview.preview.property_count}} · 租客 {{preview.preview.tenant_count}}</view>
+      <view wx:for="{{preview.errors}}" wx:key="*this">{{item}}</view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="btn btn-ghost" bindtap="resetDemo">重置演示数据</view>
+    <view class="btn btn-danger" style="margin-top:16rpx;" bindtap="clearReal">清空数据开始正式记账</view>
+  </view>
+</view>

@@ -1,0 +1,14 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <view class="title">{{detail.property.name}} · {{detail.room.name}}</view>
+    <view class="muted">{{detail.tenant.name}} · {{detail.contract.start_date}} 至 {{detail.contract.end_date}}</view>
+    <view class="num">月租 {{detail.contract.monthly_rent_fen / 100}} 元</view>
+  </view>
+  <view class="card" wx:for="{{detail.bills}}" wx:key="id" bindtap="openBill" data-id="{{item.id}}">
+    <view class="row"><text>{{item.bill_month}} {{item.bill_type}}</text><text>{{item.status}}</text></view>
+  </view>
+  <view class="bottom-bar">
+    <view class="btn btn-primary" bindtap="generate">生成本月账单</view>
+    <view class="btn btn-warn" bindtap="moveout">退租结算</view>
+  </view>
+</view>
