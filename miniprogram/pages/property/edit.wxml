@@ -1,5 +1,6 @@
 <view class="page">
   <view class="card">
+    <view class="title">{{id ? '编辑房源' : '新建房源'}}</view>
     <view class="field"><text class="label">房源名称</text><input class="input" value="{{name}}" data-k="name" bindinput="onInput" placeholder="如：演示·望京整租" /></view>
     <view class="field"><text class="label">地址</text><input class="input" value="{{address}}" data-k="address" bindinput="onInput" /></view>
     <view class="field"><text class="label">户型</text><input class="input" value="{{layout}}" data-k="layout" bindinput="onInput" /></view>

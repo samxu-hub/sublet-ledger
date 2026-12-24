@@ -11,7 +11,7 @@
   </view>
   <view class="card">
     <view class="title">批量导入房源租客</view>
-    <view class="muted">可选择微信聊天里的 CSV，或直接粘贴表格文本。请先用模板填写模拟或真实资料。</view>
+    <view class="muted">可选择微信聊天里的 CSV，或直接粘贴表格文本。请先用模板填写。</view>
     <view class="btn btn-ghost" style="margin:16rpx 0;" bindtap="pickFile">选择微信文件</view>
     <textarea class="textarea" style="min-height:180rpx;" value="{{csvText}}" bindinput="onCsv" placeholder="粘贴 CSV 文本"></textarea>
     <view class="grid-2" style="margin-top:16rpx;">

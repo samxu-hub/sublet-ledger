@@ -1,8 +1,11 @@
 <view class="page">
   <view class="card" wx:for="{{list}}" wx:key="id">
-    <view class="title">{{item.meter.name}}</view>
+    <view class="row">
+      <view class="title">{{item.meter_name}}</view>
+      <text class="tag tag-info">{{item.status_label}}</text>
+    </view>
     <view class="muted">{{item.reading_at}} · {{item.previous_value}} → {{item.current_value}} · 用量 {{item.usage_value}}</view>
-    <view>金额 {{item.amount_fen / 100}} 元 · {{item.billing_status}}</view>
+    <view class="num">{{item.amount_text}}</view>
   </view>
   <view wx:if="{{!list.length}}" class="empty">暂无抄表记录</view>
 </view>

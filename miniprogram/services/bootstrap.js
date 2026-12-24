@@ -1,5 +1,6 @@
 const db = require('../storage/db');
 const { seedMockData, ensureSettings } = require('../data/mock');
+const { ensureSettingsDefaults } = require('./settingsService');
 
 function bootstrap() {
   db.ensureInitialized();
@@ -10,17 +11,20 @@ function bootstrap() {
   } else {
     ensureSettings();
   }
+  ensureSettingsDefaults();
   return db.getMeta();
 }
 
 function resetDemo() {
   seedMockData();
+  ensureSettingsDefaults();
   return db.getMeta();
 }
 
 function clearForReal() {
   db.clearAll();
   ensureSettings();
+  ensureSettingsDefaults();
   const meta = db.getMeta();
   meta.demo_mode = false;
   meta.cleared_for_real = true;

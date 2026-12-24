@@ -1,23 +1,65 @@
 <view class="page">
   <view class="card">
-    <text class="chip {{property_id === item.id ? 'chip-on' : ''}}" wx:for="{{properties}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">{{item.name}}</text>
-    <view class="field"><text class="label">月份 YYYY-MM</text><input class="input" value="{{month}}" bindinput="onMonth" /></view>
+    <view class="row">
+      <view class="btn btn-ghost btn-sm" bindtap="prevMonth">上月</view>
+      <picker mode="date" fields="month" value="{{month}}" bindchange="onMonth">
+        <view class="title">{{month}}</view>
+      </picker>
+      <view class="btn btn-ghost btn-sm" bindtap="nextMonth">下月</view>
+    </view>
+    <view style="margin-top:16rpx;">
+      <text class="chip {{!property_id ? 'chip-on' : ''}}" data-id="" bindtap="pick">全部房源</text>
+      <text class="chip {{property_id === item.id ? 'chip-on' : ''}}" wx:for="{{properties}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">{{item.name}}</text>
+    </view>
   </view>
+
+  <view class="grid-2" wx:if="{{stats}}">
+    <view class="card" style="width:calc(50% - 8rpx); box-sizing:border-box;">
+      <view class="muted">本月现金流</view>
+      <view class="num">{{stats.cash_net}}</view>
+      <view class="muted">流入 {{stats.cash_in}}</view>
+      <view class="muted">流出 {{stats.cash_out}}</view>
+    </view>
+    <view class="card" style="width:calc(50% - 8rpx); box-sizing:border-box;">
+      <view class="muted">摊销后真实毛利</view>
+      <view class="num">{{stats.profit}}</view>
+      <view class="muted">收入 {{stats.income}}</view>
+      <view class="muted">成本已摊销</view>
+    </view>
+  </view>
+  <view class="card" wx:if="{{stats}}">
+    <view class="muted">押金单独列示，不进利润：流入 {{stats.deposit_in}} · 流出 {{stats.deposit_out}}</view>
+  </view>
+
   <view class="card" wx:if="{{stats}}">
     <view class="title">视角 A · 本月实收实付现金流</view>
     <view class="muted">按钱实际进出的日期统计，季付会在付款当月一次性体现。</view>
-    <view class="row"><text>经营流入</text><text class="num">{{stats.cash_in}}</text></view>
-    <view class="row"><text>经营流出</text><text class="num">{{stats.cash_out}}</text></view>
-    <view class="row"><text>经营净现金流</text><text class="num">{{stats.cash_net}}</text></view>
-    <view class="muted">押金流入 {{stats.deposit_in}} · 押金流出 {{stats.deposit_out}}（不进利润）</view>
+    <view class="kv"><text>经营流入</text><text>{{stats.cash_in}}</text></view>
+    <view class="kv"><text>经营流出</text><text>{{stats.cash_out}}</text></view>
+    <view class="kv"><text>经营净现金流</text><text class="num" style="font-size:32rpx;">{{stats.cash_net}}</text></view>
   </view>
   <view class="card" wx:if="{{stats}}">
     <view class="title">视角 B · 摊销后真实利润</view>
     <view class="muted">原房东租金按月摊销，收入按当月账单计算。</view>
-    <view class="row"><text>当月经营收入</text><text>{{stats.income}}</text></view>
-    <view class="row"><text>房东月租金摊销</text><text>{{stats.landlord}}</text></view>
-    <view class="row"><text>未收回水电</text><text>{{stats.utility}}</text></view>
-    <view class="row"><text>其他应付成本</text><text>{{stats.other_payable}}</text></view>
-    <view class="row"><text>摊销利润</text><text class="num">{{stats.profit}}</text></view>
+    <view class="kv"><text>当月经营收入</text><text>{{stats.income}}</text></view>
+    <view class="kv"><text>房东月租金摊销</text><text>{{stats.landlord}}</text></view>
+    <view class="kv"><text>未收回水电</text><text>{{stats.utility}}</text></view>
+    <view class="kv"><text>其他应付成本</text><text>{{stats.other_payable}}</text></view>
+    <view class="kv"><text>摊销利润</text><text class="num" style="font-size:32rpx;">{{stats.profit}}</text></view>
   </view>
+
+  <view class="section-title">分套房对比</view>
+  <view class="card" wx:for="{{cards}}" wx:key="property_id">
+    <view class="title">{{item.property_name}}</view>
+    <view class="bar-row">
+      <view class="row"><text class="muted">收入</text><text>{{item.income}}</text></view>
+      <view class="bar-track"><view class="bar-in" style="width:{{item.income_pct}}%;"></view></view>
+    </view>
+    <view class="bar-row">
+      <view class="row"><text class="muted">总成本</text><text>{{item.expense_total}}</text></view>
+      <view class="bar-track"><view class="bar-out" style="width:{{item.expense_pct}}%;"></view></view>
+    </view>
+    <view class="row"><text>摊销利润</text><text class="num" style="font-size:32rpx;">{{item.profit}}</text></view>
+  </view>
+  <view wx:if="{{!cards.length}}" class="empty">还没有可统计的房源</view>
 </view>

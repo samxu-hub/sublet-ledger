@@ -1,4 +1,4 @@
-const { isInMonth } = require('../utils/date');
+const { isInMonth, monthStart, monthEnd, daysBetween } = require('../utils/date');
 const { billBalance } = require('./bill');
 
 function active(rows) {
@@ -80,12 +80,23 @@ function amortizedProfitForProperty(snapshot, propertyId, monthStr) {
       return sum + (Number(b.total_amount_fen) || 0);
     }, 0);
 
+  const mStart = monthStart(monthStr);
+  const mEnd = monthEnd(monthStr);
+  const totalMonthDays = Math.max(1, daysBetween(mStart, mEnd) + 1);
   const landlordRent = active(snapshot.payable_contracts)
     .filter(function (c) {
       return c.property_id === propertyId && (c.status === 'active' || c.status === 'expired' || c.status === 'terminated') && coversMonth(c, monthStr);
     })
     .reduce(function (sum, c) {
-      return sum + (Number(c.monthly_rent_fen) || 0);
+      const cStart = String(c.start_date || mStart);
+      const cEnd = String(c.terminated_at || c.end_date || mEnd);
+      const effStart = cStart > mStart ? cStart : mStart;
+      const effEnd = cEnd < mEnd ? cEnd : mEnd;
+      if (effEnd < effStart) return sum;
+      const coveredDays = daysBetween(effStart, effEnd) + 1;
+      const monthly = Number(c.monthly_rent_fen) || 0;
+      if (coveredDays >= totalMonthDays) return sum + monthly;
+      return sum + Math.round((monthly * coveredDays) / totalMonthDays);
     }, 0);
 
   const utilityCost = active(snapshot.meter_readings)

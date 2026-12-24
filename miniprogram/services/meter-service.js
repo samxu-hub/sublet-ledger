@@ -61,6 +61,7 @@ function getBatchSheet(propertyId) {
     const room = meter.room_id ? db.get('rooms', meter.room_id) : null;
     return Object.assign({}, meter, {
       room_name: room ? room.name : meter.scope === 'public' ? '公区' : '整套',
+      room_code: room ? room.room_code : meter.scope === 'public' ? 'PUBLIC' : 'WHOLE',
       previous_value: meter.last_reading_value || 0
     });
   });

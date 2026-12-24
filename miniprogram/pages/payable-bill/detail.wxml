@@ -1,14 +1,20 @@
 <view class="page" wx:if="{{detail}}">
   <view class="card">
-    <view class="title">{{detail.property.name}} · 付原房东</view>
+    <view class="row">
+      <view class="title">{{detail.property.name}} · 付原房东</view>
+      <text class="tag {{detail.overdue ? 'tag-danger' : detail.bill.status === 'paid' ? 'tag-ok' : 'tag-warn'}}">{{status_label}}</text>
+    </view>
     <view class="muted">{{detail.landlord.name}} · {{detail.bill.due_date}}</view>
-    <view class="num">{{balance_text}}</view>
+    <view class="num-lg" style="margin-top:12rpx; color:#1677ff;">未付 {{balance_text}}</view>
     <view class="muted">应付 {{amount_text}} · 已付 {{paid_text}}</view>
   </view>
   <view class="card">
     <view class="title">付款记录</view>
     <view wx:if="{{!detail.payments.length}}" class="muted">暂无</view>
-    <view wx:for="{{detail.payments}}" wx:key="id">{{item.paid_at}} · {{item.amount_fen / 100}} 元</view>
+    <view class="kv" wx:for="{{detail.payments}}" wx:key="id">
+      <text>{{item.paid_at}}</text>
+      <text>{{item.amount_fen / 100}} 元</text>
+    </view>
   </view>
   <view class="bottom-bar"><view class="btn btn-primary" bindtap="pay">登记付款</view></view>
 </view>

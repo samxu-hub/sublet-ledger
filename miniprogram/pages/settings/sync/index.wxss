@@ -1,0 +1,41 @@
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96rpx;
+}
+.route-item {
+  margin-bottom: 12rpx;
+}
+.notice {
+  background: #eef4ff;
+  color: #1f2329;
+}
+.channel {
+  margin-top: 16rpx;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  background: #f7f9fc;
+  border: 2rpx solid #e6ebf2;
+}
+.channel-on {
+  background: #eef4ff;
+  border-color: #1677ff;
+}
+.channel-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-bottom: 8rpx;
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16rpx;
+  margin-top: 12rpx;
+}
+.mono {
+  font-size: 24rpx;
+  text-align: right;
+  word-break: break-all;
+}

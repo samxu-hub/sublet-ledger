@@ -1,5 +1,21 @@
 <view class="page" wx:if="{{detail}}">
   <view class="card">
+    <view class="title">退租确认明细</view>
+    <view class="muted">{{detail.property.name}} · {{detail.room.name}} · {{detail.tenant.name}}</view>
+  </view>
+  <view class="card">
+    <view class="title" style="color:#00b578;">+ 应退项</view>
+    <view class="kv" wx:for="{{refund_lines}}" wx:key="title"><text>{{item.title}}</text><text>{{item.amount}}</text></view>
+  </view>
+  <view class="card">
+    <view class="title" style="color:#ff4d4f;">- 应扣项</view>
+    <view class="kv" wx:for="{{charge_lines}}" wx:key="title"><text>{{item.title}}</text><text>{{item.amount}}</text></view>
+  </view>
+  <view class="{{net_type === 'topup' ? 'banner-danger' : net_type === 'refund' ? 'banner-ok' : 'banner-info'}}">
+    <view>{{net_label}}</view>
+    <view class="num-lg">{{net_text}}</view>
+  </view>
+  <view class="card">
     <text>{{detail.confirm_text}}</text>
   </view>
   <view class="bottom-bar">

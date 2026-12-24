@@ -3,12 +3,28 @@ const { today, monthEnd, formatMonth, dateInMonth, addMonths, addDays } = requir
 const { cycleMonths } = require('../domain/bill');
 const { loadSnapshot, alive } = require('./snapshot');
 
-function countCoveredMonths(periodStart, periodEnd, maxMonths) {
-  const s = String(periodStart || '').split('-').map(Number);
-  const e = String(periodEnd || '').split('-').map(Number);
-  if (s.length < 2 || e.length < 2) return maxMonths;
-  const diff = (e[0] - s[0]) * 12 + (e[1] - s[1]) + 1;
-  return Math.max(1, Math.min(maxMonths, diff));
+function calcPeriodAmountFen(periodStart, periodEnd, fullPeriodEnd, fullMonths, monthlyRentFen) {
+  if (periodEnd >= fullPeriodEnd) return monthlyRentFen * fullMonths;
+  // Count exact full months covered from periodStart
+  let wholeMonths = 0;
+  let cursor = periodStart;
+  while (wholeMonths < fullMonths) {
+    const nextEnd = addDays(addMonths(cursor, 1), -1);
+    if (nextEnd <= periodEnd) {
+      wholeMonths += 1;
+      cursor = addDays(nextEnd, 1);
+    } else {
+      break;
+    }
+  }
+  let amount = monthlyRentFen * wholeMonths;
+  if (cursor <= periodEnd) {
+    const segFullEnd = addDays(addMonths(cursor, 1), -1);
+    const totalDays = Math.max(1, Math.round((new Date(segFullEnd) - new Date(cursor)) / 86400000) + 1);
+    const coveredDays = Math.max(1, Math.round((new Date(periodEnd) - new Date(cursor)) / 86400000) + 1);
+    amount += Math.round((monthlyRentFen * coveredDays) / totalDays);
+  }
+  return amount;
 }
 
 function generatePayableBills(contract) {
@@ -17,12 +33,9 @@ function generatePayableBills(contract) {
   const created = [];
   while (cursor <= contract.end_date) {
     const periodStart = cursor;
-    let periodEnd = monthEnd(formatMonth(addMonths(cursor, months - 1)));
-    let actualMonths = months;
-    if (periodEnd > contract.end_date) {
-      periodEnd = contract.end_date;
-      actualMonths = countCoveredMonths(periodStart, periodEnd, months);
-    }
+    const fullPeriodEnd = addDays(addMonths(periodStart, months), -1);
+    const periodEnd = fullPeriodEnd > contract.end_date ? contract.end_date : fullPeriodEnd;
+    const amountFen = calcPeriodAmountFen(periodStart, periodEnd, fullPeriodEnd, months, contract.monthly_rent_fen);
     const due = dateInMonth(formatMonth(periodStart), contract.payment_day || 1);
     const bill = db.upsert('payable_bills', {
       payable_contract_id: contract.id,
@@ -32,7 +45,7 @@ function generatePayableBills(contract) {
       period_start: periodStart,
       period_end: periodEnd,
       due_date: due < periodStart ? periodStart : due,
-      amount_fen: contract.monthly_rent_fen * actualMonths,
+      amount_fen: amountFen,
       paid_amount_fen: 0,
       status: 'unpaid',
       notes: ''
@@ -69,6 +82,15 @@ function savePayableContract(input) {
   }
   if ((Number(input.monthly_rent_fen) || 0) < 0 || (Number(input.deposit_fen) || 0) < 0) {
     throw new Error('租金和押金不能为负数');
+  }
+  const nextPayableStatus = input.status || 'active';
+  if (nextPayableStatus === 'active') {
+    const conflict = db.list('payable_contracts').find(function (c) {
+      return c.property_id === input.property_id && c.status === 'active' && c.id !== input.id;
+    });
+    if (conflict) {
+      throw new Error('该房源已存在生效中的收房合同，请先结束旧合同');
+    }
   }
   const contract = db.upsert('payable_contracts', {
     id: input.id,

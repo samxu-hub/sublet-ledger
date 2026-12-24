@@ -13,7 +13,11 @@ function seedMockData() {
     currency: 'CNY',
     default_payment_day: 1,
     remind_footer_text: '转账后请告知一声，谢谢。',
-    whole_unit_room_name: '整套'
+    whole_unit_room_name: '整套',
+    voice_enabled: true,
+    voice_lang: 'zh-CN',
+    voice_engine: 'wechat_system_free',
+    voice_confirm_vibrate: true
   });
 
   const landlordA = propertyService.saveLandlord({
@@ -197,7 +201,11 @@ function ensureSettings() {
       currency: 'CNY',
       default_payment_day: 1,
       remind_footer_text: '转账后请告知一声，谢谢。',
-      whole_unit_room_name: '整套'
+      whole_unit_room_name: '整套',
+      voice_enabled: true,
+      voice_lang: 'zh-CN',
+      voice_engine: 'wechat_system_free',
+      voice_confirm_vibrate: true
     });
   }
 }

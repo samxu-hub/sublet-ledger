@@ -1,0 +1,76 @@
+<view class="page">
+  <view class="card">
+    <view class="title">同步状态</view>
+    <view class="row" style="margin-top:16rpx;"><text class="muted">当前模式</text><text>{{status_mode}}</text></view>
+    <view class="row"><text class="muted">上次同步</text><text>{{last_sync_text}}</text></view>
+    <view class="row"><text class="muted">当前通道</text><text>{{route_text}}</text></view>
+  </view>
+
+  <view class="card">
+    <view class="title">同步通道</view>
+    <view class="channel {{is_wxcloud ? 'channel-on' : ''}}" data-provider="wxcloud" bindtap="onProvider">
+      <view class="channel-title">微信云开发（国内推荐·免备案）</view>
+      <view class="muted">国内小程序直连，无需服务器和 VPN</view>
+    </view>
+    <view class="channel {{is_wxcloud ? '' : 'channel-on'}}" data-provider="http" bindtap="onProvider">
+      <view class="channel-title">Cloudflare / HTTP 双线（海外/网页）</view>
+      <view class="muted">保留 sublog.cloud 海外线与国内备用地址</view>
+    </view>
+  </view>
+
+  <view wx:if="{{is_wxcloud}}" class="card notice">
+    <view class="title">微信云开发 · 零费用提示</view>
+    <view class="info-row"><text class="muted">环境名</text><text>your-cloud-env</text></view>
+    <view class="info-row"><text class="muted">环境 ID</text><text class="mono">{{wx_cloud_env_id}}</text></view>
+    <view class="info-row"><text class="muted">云函数</text><text>{{wx_cloud_function_name}}</text></view>
+    <view class="muted" style="margin-top:12rpx;">微信「小程序成长计划」免费个人版约至 2027-06-24。到期前可随时切回本地或 Cloudflare。仅同步文字与数字，照片保留本机。请勿开通付费套餐。</view>
+  </view>
+
+  <view wx:else class="card notice">
+    <view class="title">防爆零费用</view>
+    <view class="muted" style="margin-top:8rpx;">仅同步文字与数字账本，抄表照片保留本机；Cloudflare 免费版不绑卡零费用。云端不可达时，本机记账和 JSON 备份照常可用。</view>
+  </view>
+
+  <view class="card">
+    <view class="switch-row">
+      <text>开启云端多端共享</text>
+      <switch checked="{{sync_enabled}}" color="#1677FF" bindchange="onEnabled" />
+    </view>
+    <view wx:if="{{!is_wxcloud}}">
+      <view class="field">
+        <text class="label">线路模式</text>
+        <picker mode="selector" range="{{mode_options}}" range-key="label" value="{{mode_index}}" bindchange="onMode">
+          <view class="picker">{{mode_label}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="label">海外接口</text>
+        <input class="input" value="{{sync_overseas_url}}" data-k="sync_overseas_url" bindinput="onInput" placeholder="https://api.sublog.cloud" />
+      </view>
+      <view class="field">
+        <text class="label">国内接口</text>
+        <input class="input" value="{{sync_domestic_url}}" data-k="sync_domestic_url" bindinput="onInput" placeholder="可选：未来接入国内备案域名后填入" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">工作区 ID</text>
+      <input class="input" value="{{sync_workspace_id}}" data-k="sync_workspace_id" bindinput="onInput" />
+    </view>
+    <view class="field">
+      <text class="label">同步口令（只保存在本机，备份时不导出明文）</text>
+      <input class="input" password value="{{sync_token}}" data-k="sync_token" bindinput="onInput" placeholder="{{is_wxcloud ? '家人共用同一串口令' : '与 Cloudflare SYNC_TOKEN 相同'}}" />
+    </view>
+    <view class="btn btn-ghost btn-sm" bindtap="onSaveTap">保存本机配置</view>
+  </view>
+
+  <view wx:if="{{probe_results.length || sync_result}}" class="card">
+    <view class="title">本次结果</view>
+    <view wx:for="{{probe_results}}" wx:key="*this" class="muted route-item">{{item}}</view>
+    <view wx:if="{{sync_result}}" style="margin-top:8rpx;">{{sync_result}}</view>
+  </view>
+
+  <view class="bottom-bar">
+    <view class="btn btn-ghost" bindtap="testLines">{{busy ? '处理中…' : '测试连通性'}}</view>
+    <view class="btn btn-primary" bindtap="syncNow">{{busy ? '同步中…' : '立即同步'}}</view>
+  </view>
+</view>

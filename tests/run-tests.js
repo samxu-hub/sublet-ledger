@@ -134,3 +134,15 @@ test('8. Prevent duplicate active receivable contracts on same room', () => {
 });
 
 console.log(`\nALL ${passed} TESTS PASSED!`);
+console.log('\n--- voice tests ---');
+require('./voice.test.js');
+console.log('\n--- sync tests ---');
+require('./sync.test.js').run()
+  .then(function () {
+    console.log('\n--- v0.5.1 audit regression tests ---');
+    return require('./v051-audit.test.js').run();
+  })
+  .catch(function (err) {
+    console.error(err && err.stack ? err.stack : err);
+    process.exit(1);
+  });

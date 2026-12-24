@@ -1,7 +1,10 @@
 <view class="page" wx:if="{{detail}}">
   <view class="card">
-    <view class="title">{{detail.property.name}}</view>
-    <view class="muted">{{detail.property.rent_mode === 'whole' ? '整租' : '合租'}} · {{detail.property.address}}</view>
+    <view class="row">
+      <view class="title">{{detail.property.name}}</view>
+      <text class="tag tag-info">{{detail.property.rent_mode === 'whole' ? '整租' : '合租'}}</text>
+    </view>
+    <view class="muted">{{detail.property.address || '未填地址'}}</view>
     <view class="muted" wx:if="{{detail.landlord}}">原房东：{{detail.landlord.name}}</view>
   </view>
   <view class="grid-2" style="margin-bottom:20rpx;">
@@ -10,10 +13,22 @@
     <view class="btn btn-ghost" bindtap="stats">本月利润</view>
     <view class="btn btn-ghost" bindtap="edit">编辑房源</view>
   </view>
-  <view class="card">
-    <view class="title">房间</view>
-    <view class="card" style="background:#f7f7f5;" wx:for="{{detail.rooms}}" wx:key="id" bindtap="openRoom" data-id="{{item.id}}">
-      <view class="row"><text>{{item.name}}</text><text class="tag">{{item.status === 'occupied' ? '在租' : item.status === 'vacant' ? '空置' : item.status}}</text></view>
+  <view class="section-title">房态网格</view>
+  <view class="room-grid">
+    <view class="room-tile {{item.tone}}" wx:for="{{detail.rooms}}" wx:key="id" bindtap="openRoom" data-id="{{item.id}}">
+      <view class="row">
+        <text class="room-name">{{item.name}}</text>
+        <text class="tag {{item.status === 'occupied' ? 'tag-ok' : 'tag-vacant'}}">{{item.status === 'occupied' ? '已租' : '空置'}}</text>
+      </view>
+      <view wx:if="{{item.status === 'occupied'}}">
+        <view class="muted">{{item.tenant_name || '在租'}}</view>
+        <view class="num" style="font-size:32rpx;">{{item.rent_text}}</view>
+        <text class="tag {{item.tone === 'overdue' ? 'tag-danger' : item.tone === 'due' ? 'tag-warn' : 'tag-ok'}}">{{item.bill_label}}</text>
+      </view>
+      <view wx:else>
+        <view class="muted">空置待租</view>
+        <view class="btn btn-primary btn-sm" style="margin-top:12rpx;" catchtap="checkin" data-id="{{item.id}}">+ 办理入住</view>
+      </view>
     </view>
   </view>
   <view class="bottom-bar" wx:if="{{detail.property.rent_mode === 'shared'}}">

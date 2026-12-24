@@ -1,0 +1,10 @@
+.page-tab {
+  padding-bottom: 180rpx;
+}
+.filter-scroll {
+  white-space: nowrap;
+  margin-bottom: 8rpx;
+}
+.voice-entry {
+  margin-bottom: 20rpx;
+}

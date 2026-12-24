@@ -1,8 +1,15 @@
 <view class="page">
-  <view class="card" wx:for="{{list}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
-    <view class="title">{{item.name}}</view>
-    <view class="muted">{{item.phone || '未填电话'}}</view>
+  <view wx:if="{{!list.length}}" class="empty">还没有租客
+    <view class="btn btn-primary" bindtap="add">新建租客</view>
   </view>
-  <view wx:if="{{!list.length}}" class="empty">还没有租客</view>
+  <view class="card" wx:for="{{list}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
+    <view class="row">
+      <view>
+        <view class="title">{{item.name}}</view>
+        <view class="muted">{{item.phone || '未填电话'}}</view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
   <view class="bottom-bar"><view class="btn btn-primary" bindtap="add">新建租客</view></view>
 </view>

@@ -1,8 +1,22 @@
 <view class="page" wx:if="{{preview}}">
   <view class="card">
-    <view class="title">{{preview.property.name}} · {{preview.room.name}}</view>
+    <view class="title">退租结算单</view>
+    <view class="muted">{{preview.property.name}} · {{preview.room.name}}</view>
     <view class="muted">{{preview.tenant.name}}</view>
-    <view class="muted">{{preview_text}}</view>
+  </view>
+  <view class="card">
+    <view class="title" style="color:#00b578;">+ 应退项</view>
+    <view class="kv" wx:for="{{refund_lines}}" wx:key="title">
+      <text>{{item.title}}</text>
+      <text>{{item.amount}}</text>
+    </view>
+  </view>
+  <view class="card">
+    <view class="title" style="color:#ff4d4f;">- 应扣项</view>
+    <view class="kv" wx:for="{{charge_lines}}" wx:key="title">
+      <text>{{item.title}}</text>
+      <text>{{item.amount}}</text>
+    </view>
   </view>
   <view class="card">
     <view class="field"><text class="label">卫生扣款（元）</text><input class="input" type="digit" value="{{form.cleaning_yuan}}" data-k="cleaning_yuan" bindinput="onInput" /></view>
@@ -11,9 +25,9 @@
     <view class="field"><text class="label">其他扣款（元）</text><input class="input" type="digit" value="{{form.other_deduction_yuan}}" data-k="other_deduction_yuan" bindinput="onInput" /></view>
     <view class="field"><text class="label">其他应退（元）</text><input class="input" type="digit" value="{{form.other_refund_yuan}}" data-k="other_refund_yuan" bindinput="onInput" /></view>
   </view>
-  <view class="card">
-    <view class="muted">{{net_label}}</view>
-    <view class="num">{{net_text}}</view>
+  <view class="{{net_type === 'topup' ? 'banner-danger' : net_type === 'refund' ? 'banner-ok' : 'banner-info'}}">
+    <view>{{net_label}}</view>
+    <view class="num-lg">{{net_text}}</view>
   </view>
   <view class="bottom-bar"><view class="btn btn-primary" bindtap="next">生成确认明细</view></view>
 </view>

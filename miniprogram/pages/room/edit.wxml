@@ -1,5 +1,6 @@
 <view class="page">
   <view class="card">
+    <view class="title">房间信息</view>
     <view class="field"><text class="label">房间名称</text><input class="input" value="{{name}}" data-k="name" bindinput="onInput" /></view>
     <view class="field"><text class="label">房间编号</text><input class="input" value="{{room_code}}" data-k="room_code" bindinput="onInput" placeholder="A / B / C" /></view>
   </view>

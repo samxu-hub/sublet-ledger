@@ -57,7 +57,13 @@ function previewSettlement(contractId) {
     room_id: contract.room_id,
     tenant_id: contract.tenant_id,
     move_out_date: today(),
-    deposit_fen: contract.deposit_fen || 0,
+    deposit_fen: (function () {
+      const depBills = alive(snapshot.receivable_bills).filter(function (b) {
+        return b.receivable_contract_id === contractId && b.bill_type === 'deposit' && b.status !== 'cancelled';
+      });
+      if (!depBills.length) return contract.deposit_fen || 0;
+      return depBills.reduce(function (sum, b) { return sum + (Number(b.paid_amount_fen) || 0); }, 0);
+    })(),
     unpaid_rent_fen: unpaidRent,
     unpaid_bill_fen: unpaidOther,
     final_utility_fen: finalUtility,
@@ -80,6 +86,12 @@ function previewSettlement(contractId) {
 }
 
 function saveSettlement(input) {
+  const nonNegFields = ['cleaning_deduction_fen', 'damage_deduction_fen', 'penalty_fen', 'other_deduction_fen', 'other_refund_fen'];
+  for (let i = 0; i < nonNegFields.length; i++) {
+    if ((Number(input[nonNegFields[i]]) || 0) < 0) {
+      throw new Error('退租扣款与应退金额不能为负数');
+    }
+  }
   const payload = Object.assign({}, input);
   payload.net_amount_fen = calcNetAmount(payload);
   payload.status = payload.status || 'draft';
@@ -246,14 +258,27 @@ function settleAndRelease(id) {
       db.upsert('utility_allocation_items', Object.assign({}, item, { settled_in_move_out: true }));
     });
 
-  db.upsert(
-    'receivable_contracts',
-    Object.assign({}, db.get('receivable_contracts', settlement.receivable_contract_id), {
+  alive(snapshot.receivable_bills)
+    .filter(function (b) {
+      return b.receivable_contract_id === settlement.receivable_contract_id && b.bill_type === 'deposit' && b.status !== 'paid' && b.status !== 'cancelled';
+    })
+    .forEach(function (depBill) {
+      db.upsert('receivable_bills', Object.assign({}, depBill, {
+        status: 'cancelled',
+        notes: (depBill.notes ? depBill.notes + '；' : '') + '退租结清自动作废未收押金单'
+      }));
+    });
+  const contractRow = db.get('receivable_contracts', settlement.receivable_contract_id);
+  if (contractRow) {
+    db.upsert('receivable_contracts', Object.assign({}, contractRow, {
       status: 'ended',
       move_out_date: settlement.move_out_date
-    })
-  );
-  db.upsert('rooms', Object.assign({}, db.get('rooms', settlement.room_id), { status: 'vacant' }));
+    }));
+  }
+  const roomRow = db.get('rooms', settlement.room_id);
+  if (roomRow) {
+    db.upsert('rooms', Object.assign({}, roomRow, { status: 'vacant' }));
+  }
   db.upsert(
     'move_out_settlements',
     Object.assign({}, settlement, {

@@ -2,7 +2,7 @@
 
 面向自己和家人（5 人以内）的收房、出租、抄表、收租与利润记账工具。仅以微信**体验版**自用，不公开上架。
 
-当前进度：**v0.2.1 审计修复已合并，可导入微信开发者工具运行**。仓库为私有仓库 `sublet-ledger`。
+当前进度：**v0.5.0 零成本云同步与双线切换已完成，可导入微信开发者工具运行**。仓库为私有仓库 `sublet-ledger`。
 
 ---
 
@@ -49,6 +49,7 @@
 ├── sitemap.json
 ├── templates/                   批量导入模板与填写说明
 ├── tests/                       Node 自动化测试
+├── cloud-worker/                Cloudflare Workers + D1 同步后端
 ├── docs/
 ├── scripts/
 └── miniprogram/                 小程序源码
@@ -83,6 +84,8 @@
 
 ```
 node tests/domain.test.js
+node tests/voice.test.js
+node tests/sync.test.js
 node tests/run-tests.js
 ```
 
@@ -102,5 +105,9 @@ node tests/run-tests.js
 | 步骤 | 内容 | 状态 |
 | --- | --- | --- |
 | Step 1 | 独立仓库、选型、PRD、SCHEMA、页面清单 | 已确认 |
-| Step 2 | 可导入开发者工具的 MVP 前端与本地模拟数据 | 已完成，待扫码体验 |
-| Step 3 | 按实测修改，继续打磨备份恢复与导出 | 未开始 |
+| Step 2 | 可导入开发者工具的 MVP 前端与本地模拟数据 | 已完成 |
+| v0.2.1 | 审计修复基线 | 已完成 |
+| v0.3.0 | 界面视觉升级，业务规则保持不变 | 已完成 |
+| v0.3.1 | 界面改版后的抄表、筛选、房态与催租修复 | 已完成 |
+| v0.4.0 | 零成本语音设置、口令解析、抄表与收款确认入口 | 已完成 |
+| v0.5.0 | Cloudflare Workers + D1 文字数字同步，国内/海外双线 | 已完成，待扫码体验 |

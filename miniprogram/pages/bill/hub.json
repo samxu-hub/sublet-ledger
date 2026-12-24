@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "账单"
+  "navigationBarTitleText": "账单",
+  "usingComponents": {
+    "pet-assistant": "/components/pet-assistant/index"
+  }
 }

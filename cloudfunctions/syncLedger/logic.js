@@ -1,0 +1,442 @@
+const crypto = require('crypto');
+
+// v0.6.1：与 Gemini v0.5.1 cloud-worker/src/index.js 保持同等的安全与同步保证
+const SERVICE_NAME = 'sublet-ledger-sync';
+const SERVICE_VERSION = '0.6.2';
+const MAX_RECORDS_PER_PUSH = 200;
+const MAX_PAYLOAD_CHARS = 16 * 1024;
+const MAX_FIELD_CHARS = 4000;
+const MAX_EVENT_BYTES = 256 * 1024;
+const PAGE_SIZE = 100; // 微信云数据库单次 get 上限 100
+const DEFAULT_PULL_LIMIT = 100;
+const MAX_PULL_LIMIT = 100;
+const MAX_PULL_PAGES = 50;
+const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
+// 与 cloud-worker 完全一致
+const WORKSPACE_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+
+// 24 项实体白名单（与 v0.5.1 cloud-worker 一致）
+const ALLOWED_ENTITY_TYPES = {
+  properties: true,
+  rooms: true,
+  landlords: true,
+  landlord_contracts: true,
+  landlord_bills: true,
+  tenants: true,
+  tenant_contracts: true,
+  tenant_bills: true,
+  payments: true,
+  meter_readings: true,
+  moveout_settlements: true,
+  payable_contracts: true,
+  payable_bills: true,
+  payable_payment_records: true,
+  receivable_contracts: true,
+  receivable_bills: true,
+  receivable_bill_items: true,
+  payment_records: true,
+  contract_fixed_fees: true,
+  meters: true,
+  utility_allocations: true,
+  utility_allocation_items: true,
+  move_out_settlements: true,
+  move_out_settlement_items: true
+};
+
+const PHOTO_KEYS = {
+  photo_path: true,
+  photo_paths: true,
+  image_data: true,
+  local_path: true,
+  photo_attachment_ids: true,
+  file_base64: true,
+  binary: true
+};
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function utf8ByteLength(text) {
+  const str = String(text || '');
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(str).length;
+  }
+  if (typeof Buffer !== 'undefined' && Buffer.byteLength) {
+    return Buffer.byteLength(str, 'utf8');
+  }
+  return str.length;
+}
+
+function clampUpdatedAt(rawUpdatedAt, nowMs) {
+  const parsed = Date.parse(rawUpdatedAt);
+  if (!isFinite(parsed)) return '';
+  const now = nowMs == null ? Date.now() : nowMs;
+  if (parsed > now + MAX_FUTURE_SKEW_MS) {
+    // 超过服务器时间 24 小时以上的未来时间戳，钳位到服务器当前时间，防止 LWW 永久污染
+    return new Date(now).toISOString();
+  }
+  return String(rawUpdatedAt);
+}
+
+function fail(code, message) {
+  return { ok: false, error: { code: code, message: message } };
+}
+
+function isSafeWorkspaceId(value) {
+  return WORKSPACE_ID_RE.test(String(value || ''));
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token || ''), 'utf8').digest('hex');
+}
+
+function timingSafeEqualHex(leftHex, rightHex) {
+  const left = Buffer.from(String(leftHex || ''), 'utf8');
+  const right = Buffer.from(String(rightHex || ''), 'utf8');
+  if (left.length !== right.length) {
+    const dummy = Buffer.alloc(left.length || 1);
+    crypto.timingSafeEqual(dummy, dummy);
+    return false;
+  }
+  return crypto.timingSafeEqual(left, right);
+}
+
+function tokensMatch(token, expectedHash) {
+  if (!token || !expectedHash) return false;
+  return timingSafeEqualHex(hashToken(token), expectedHash);
+}
+
+function compareUpdatedAt(left, right) {
+  const a = Date.parse(left);
+  const b = Date.parse(right);
+  if (isFinite(a) && isFinite(b)) {
+    if (a > b) return 1;
+    if (a < b) return -1;
+    return 0;
+  }
+  const sa = String(left || '');
+  const sb = String(right || '');
+  if (sa > sb) return 1;
+  if (sa < sb) return -1;
+  return 0;
+}
+
+function looksLikeBinary(value) {
+  if (typeof value !== 'string') return false;
+  if (value.indexOf('data:image/') === 0) return true;
+  if (value.length > MAX_FIELD_CHARS && /^[A-Za-z0-9+/=\s]+$/.test(value.slice(0, 80))) return true;
+  return false;
+}
+
+function sanitizeValue(value, depth) {
+  if (value === null || value === undefined) return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    if (looksLikeBinary(value)) return '';
+    return value.length > MAX_FIELD_CHARS ? value.slice(0, MAX_FIELD_CHARS) : value;
+  }
+  if (Array.isArray(value)) {
+    if (depth >= 4) return [];
+    return value.slice(0, 100).map(function (item) {
+      return sanitizeValue(item, depth + 1);
+    });
+  }
+  if (typeof value === 'object') {
+    if (depth >= 4) return {};
+    const next = {};
+    Object.keys(value).forEach(function (key) {
+      if (PHOTO_KEYS[key]) return;
+      next[key] = sanitizeValue(value[key], depth + 1);
+    });
+    return next;
+  }
+  return String(value);
+}
+
+function sanitizePayload(payload) {
+  let source = payload;
+  if (typeof payload === 'string') {
+    try {
+      source = JSON.parse(payload);
+    } catch (e) {
+      source = {};
+    }
+  }
+  const clean = sanitizeValue(source && typeof source === 'object' ? source : {}, 0);
+  const text = JSON.stringify(clean);
+  if (utf8ByteLength(text) > MAX_PAYLOAD_CHARS) {
+    throw new Error('单条账本记录过大，已拒绝写入');
+  }
+  return clean;
+}
+
+function eventTooLarge(event) {
+  try {
+    return utf8ByteLength(JSON.stringify(event || {})) > MAX_EVENT_BYTES;
+  } catch (e) {
+    return true;
+  }
+}
+
+function normalizeRecord(item) {
+  const source = item || {};
+  const tableName = String(source.table_name || source.entity_type || '').trim();
+  const recordId = String(source.record_id || source.entity_id || source.id || '').trim();
+  const updatedAt = String(source.updated_at || (source.payload && source.payload.updated_at) || '').trim();
+  let payload = source.payload;
+  if (!payload && source.payload_json) payload = source.payload_json;
+  return {
+    table_name: tableName,
+    record_id: recordId,
+    updated_at: updatedAt,
+    is_deleted: source.is_deleted === true || source.is_deleted === 1,
+    payload: payload
+  };
+}
+
+async function authorize(store, event, envToken, options) {
+  const workspaceId = String((event && (event.workspaceId || event.workspace_id)) || '').trim();
+  const syncToken = String((event && (event.syncToken || event.sync_token)) || '').trim();
+  if (!workspaceId) {
+    return { ok: false, result: fail('UNAUTHORIZED', '缺少工作区 ID') };
+  }
+  if (!isSafeWorkspaceId(workspaceId)) {
+    return { ok: false, result: fail('INVALID_WORKSPACE', '工作区 ID 只能包含字母、数字、点、下划线和短横线（1-64 位）') };
+  }
+  if (!syncToken) {
+    return { ok: false, result: fail('UNAUTHORIZED', '缺少同步口令') };
+  }
+  if (envToken) {
+    if (!tokensMatch(syncToken, hashToken(envToken))) {
+      return { ok: false, result: fail('UNAUTHORIZED', '同步口令不正确') };
+    }
+    return { ok: true, workspaceId: workspaceId, syncToken: syncToken };
+  }
+  const workspace = await store.getWorkspace(workspaceId);
+  if (!workspace) {
+    if (options && options.allowCreate) {
+      return { ok: true, workspaceId: workspaceId, syncToken: syncToken, create: true };
+    }
+    return { ok: false, result: fail('UNAUTHORIZED', '工作区尚未开通，请先成功同步一次') };
+  }
+  if (!tokensMatch(syncToken, workspace.tokenHash)) {
+    return { ok: false, result: fail('UNAUTHORIZED', '同步口令不正确') };
+  }
+  return { ok: true, workspaceId: workspaceId, syncToken: syncToken };
+}
+
+async function handleHealth() {
+  return {
+    ok: true,
+    service: SERVICE_NAME,
+    version: SERVICE_VERSION,
+    provider: 'wxcloud',
+    ts: nowIso()
+  };
+}
+
+async function handlePush(store, event, envToken) {
+  if (eventTooLarge(event)) return fail('PAYLOAD_TOO_LARGE', '请求体超过大小上限');
+  const auth = await authorize(store, event, envToken, { allowCreate: true });
+  if (!auth.ok) return auth.result;
+  const records = Array.isArray(event.records) ? event.records : null;
+  if (!records) return fail('INVALID_BODY', 'records 必须是数组');
+  if (records.length > MAX_RECORDS_PER_PUSH) return fail('PAYLOAD_TOO_LARGE', '单次推送记录过多');
+
+  if (auth.create) {
+    await store.lockWorkspace(auth.workspaceId, hashToken(auth.syncToken), nowIso());
+  }
+
+  const nowMs = Date.now();
+  const serverTime = new Date(nowMs).toISOString();
+  let accepted = 0;
+  let skipped = 0;
+  const prepared = [];
+  for (let i = 0; i < records.length; i++) {
+    const item = normalizeRecord(records[i]);
+    if (!item.table_name || !ALLOWED_ENTITY_TYPES[item.table_name] || !item.record_id || !item.updated_at) {
+      skipped += 1;
+      continue;
+    }
+    const updatedAt = clampUpdatedAt(item.updated_at, nowMs);
+    if (!updatedAt) {
+      skipped += 1;
+      continue;
+    }
+    let payload;
+    try {
+      payload = sanitizePayload(item.payload || {});
+    } catch (e) {
+      skipped += 1;
+      continue;
+    }
+    payload.id = item.record_id;
+    payload.updated_at = updatedAt;
+    payload.is_deleted = item.is_deleted || payload.is_deleted === true;
+    if (!payload.created_at) payload.created_at = updatedAt;
+    prepared.push({
+      table_name: item.table_name,
+      record_id: item.record_id,
+      updated_at: updatedAt,
+      is_deleted: payload.is_deleted === true,
+      payload_json: JSON.stringify(payload)
+    });
+  }
+
+  let existingMap = null;
+  if (prepared.length && typeof store.batchGetRecords === 'function') {
+    existingMap = await store.batchGetRecords(auth.workspaceId, prepared);
+  }
+
+  const toWrite = [];
+  for (let i = 0; i < prepared.length; i++) {
+    const rec = prepared[i];
+    const key = rec.table_name + '\0' + rec.record_id;
+    const existing = existingMap
+      ? existingMap[key] || null
+      : await store.getRecord(auth.workspaceId, rec.table_name, rec.record_id);
+    if (existing && compareUpdatedAt(rec.updated_at, existing.updated_at) <= 0) {
+      skipped += 1;
+      continue;
+    }
+    toWrite.push({
+      row: {
+        workspace_id: auth.workspaceId,
+        table_name: rec.table_name,
+        record_id: rec.record_id,
+        updated_at: rec.updated_at,
+        is_deleted: rec.is_deleted,
+        payload_json: rec.payload_json,
+        server_updated_at: serverTime
+      },
+      existingId: existing && existing._id ? existing._id : ''
+    });
+  }
+
+  const WRITE_CONCURRENCY = 10;
+  for (let i = 0; i < toWrite.length; i += WRITE_CONCURRENCY) {
+    const wave = toWrite.slice(i, i + WRITE_CONCURRENCY);
+    await Promise.all(wave.map(function (entry) {
+      return store.upsertRecord(entry.row, entry.existingId);
+    }));
+    accepted += wave.length;
+  }
+  return { ok: true, accepted: accepted, skipped: skipped, serverTime: serverTime };
+}
+
+function rowKey(row) {
+  return String(row.server_updated_at || row.updated_at || '') + '|' + String(row.table_name || '') + '|' + String(row.record_id || '');
+}
+
+function sortRows(rows) {
+  return rows.slice().sort(function (a, b) {
+    const ka = rowKey(a);
+    const kb = rowKey(b);
+    if (ka < kb) return -1;
+    if (ka > kb) return 1;
+    return 0;
+  });
+}
+
+// 分页拉取：server_updated_at >= since（边界记录不漏），配合 skip 偏移；
+// 返回本页 rows 以及是否还有更多。
+async function pullPage(store, workspaceId, since, skip, limit) {
+  const collected = [];
+  let offset = skip;
+  let exhausted = false;
+  while (collected.length < limit + 1 && !exhausted) {
+    const want = Math.min(PAGE_SIZE, limit + 1 - collected.length);
+    const batch = (await store.listRecords(workspaceId, since, offset, want)) || [];
+    for (let i = 0; i < batch.length; i++) collected.push(batch[i]);
+    offset += batch.length;
+    if (batch.length < want) exhausted = true;
+  }
+  const sorted = sortRows(collected);
+  const hasMore = sorted.length > limit;
+  return { rows: hasMore ? sorted.slice(0, limit) : sorted, hasMore: hasMore };
+}
+
+async function handlePull(store, event, envToken) {
+  const auth = await authorize(store, event, envToken, { allowCreate: false });
+  if (!auth.ok) return auth.result;
+  const since = String((event && event.since) || '').trim();
+  const rawSkip = Number(event && event.skip);
+  const skip = isFinite(rawSkip) && rawSkip > 0 ? Math.floor(rawSkip) : 0;
+  const rawLimit = Number(event && event.limit);
+  const limit = Math.max(1, Math.min(MAX_PULL_LIMIT, isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : DEFAULT_PULL_LIMIT));
+  const serverTime = nowIso();
+  const page = await pullPage(store, auth.workspaceId, since, skip, limit);
+  const records = page.rows.map(function (row) {
+    let payload = {};
+    try {
+      payload = sanitizePayload(row.payload_json || '{}');
+    } catch (e) {
+      payload = {};
+    }
+    return {
+      entity_type: row.table_name,
+      entity_id: row.record_id,
+      table_name: row.table_name,
+      record_id: row.record_id,
+      payload: payload,
+      payload_json: JSON.stringify(payload),
+      updated_at: row.updated_at,
+      is_deleted: row.is_deleted === true || row.is_deleted === 1,
+      server_updated_at: row.server_updated_at || row.updated_at
+    };
+  });
+  // 同一批推送的记录 server_updated_at 相同：next_since 取本页最后一条的时间戳（下一页用 >= 查询，
+  // 边界记录不会漏），next_skip 表示该时间戳已返回的条数，用于跳过重复的边界记录并避免死循环。
+  let nextSkip = 0;
+  let nextSince = '';
+  if (page.hasMore && records.length) {
+    nextSince = String(records[records.length - 1].server_updated_at || '');
+    let sameTs = 0;
+    for (let i = records.length - 1; i >= 0; i--) {
+      if (String(records[i].server_updated_at || '') === nextSince) sameTs += 1;
+      else break;
+    }
+    nextSkip = (since && nextSince === since ? skip : 0) + sameTs;
+  }
+  return {
+    ok: true,
+    records: records,
+    has_more: page.hasMore,
+    next_since: nextSince,
+    next_skip: nextSkip,
+    serverTime: serverTime
+  };
+}
+
+async function handleAction(event, deps) {
+  const action = String((event && event.action) || '').trim();
+  const store = deps && deps.store;
+  const envToken = (deps && deps.envToken) || '';
+  if (action === 'health') return handleHealth();
+  if (!store) return fail('STORE_UNAVAILABLE', '云数据库未就绪');
+  if (action === 'push') return handlePush(store, event || {}, envToken);
+  if (action === 'pull') return handlePull(store, event || {}, envToken);
+  return fail('INVALID_ACTION', 'action 仅支持 health、push、pull');
+}
+
+module.exports = {
+  SERVICE_NAME,
+  SERVICE_VERSION,
+  PAGE_SIZE,
+  MAX_PULL_PAGES,
+  MAX_RECORDS_PER_PUSH,
+  ALLOWED_ENTITY_TYPES,
+  WORKSPACE_ID_RE,
+  isSafeWorkspaceId,
+  hashToken,
+  tokensMatch,
+  sanitizePayload,
+  compareUpdatedAt,
+  clampUpdatedAt,
+  utf8ByteLength,
+  handleAction,
+  handleHealth,
+  handlePush,
+  handlePull
+};

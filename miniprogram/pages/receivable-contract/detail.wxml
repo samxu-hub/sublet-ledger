@@ -2,10 +2,16 @@
   <view class="card">
     <view class="title">{{detail.property.name}} · {{detail.room.name}}</view>
     <view class="muted">{{detail.tenant.name}} · {{detail.contract.start_date}} 至 {{detail.contract.end_date}}</view>
-    <view class="num">月租 {{detail.contract.monthly_rent_fen / 100}} 元</view>
+    <view class="num" style="margin-top:12rpx;">月租 {{rent_text}}</view>
   </view>
+  <view class="section-title">账单</view>
+  <view wx:if="{{!detail.bills.length}}" class="empty">暂无账单，可先出本月账。</view>
   <view class="card" wx:for="{{detail.bills}}" wx:key="id" bindtap="openBill" data-id="{{item.id}}">
-    <view class="row"><text>{{item.bill_month}} {{item.bill_type}}</text><text>{{item.status}}</text></view>
+    <view class="row">
+      <text>{{item.bill_month}} {{item.type_label}}</text>
+      <text class="tag {{item.status === 'paid' ? 'tag-ok' : 'tag-warn'}}">{{item.status_label}}</text>
+    </view>
+    <view class="num">{{item.amount_text}}</view>
   </view>
   <view class="bottom-bar">
     <view class="btn btn-primary" bindtap="generate">生成本月账单</view>

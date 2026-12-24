@@ -5,5 +5,8 @@
     <view class="btn btn-primary" style="margin-top:16rpx;" bindtap="exportBills">导出应收应付账单</view>
     <view class="btn btn-ghost" style="margin-top:16rpx;" bindtap="exportProperties">导出房源房间</view>
   </view>
-  <view class="card" wx:if="{{text}}"><text>{{text}}</text></view>
+  <view class="card" wx:if="{{text}}">
+    <view class="muted">已生成，可转发或从剪贴板粘贴。</view>
+    <text>{{text}}</text>
+  </view>
 </view>

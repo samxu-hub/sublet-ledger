@@ -1,5 +1,6 @@
 <view class="page">
   <view class="card">
+    <view class="title">租客资料</view>
     <view class="field"><text class="label">姓名</text><input class="input" value="{{name}}" data-k="name" bindinput="onInput" /></view>
     <view class="field"><text class="label">电话</text><input class="input" type="number" value="{{phone}}" data-k="phone" bindinput="onInput" /></view>
     <view class="field"><text class="label">微信备注</text><input class="input" value="{{wechat_id}}" data-k="wechat_id" bindinput="onInput" /></view>

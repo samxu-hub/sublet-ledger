@@ -1,10 +1,25 @@
 const { getRoomDetail } = require('../../services/property-service');
+const { BILL_STATUS_LABEL } = require('../../domain/constants');
+const { formatYuan } = require('../../utils/money');
 const { go } = require('../../utils/nav');
 
 Page({
   data: { detail: null },
-  onLoad: function (q) { this.id = q.id; },
-  onShow: function () { this.setData({ detail: getRoomDetail(this.id) }); },
+  onLoad: function (q) {
+    this.id = q.id;
+  },
+  onShow: function () {
+    const detail = getRoomDetail(this.id);
+    if (detail) {
+      detail.bills = (detail.bills || []).map(function (b) {
+        return Object.assign({}, b, {
+          status_label: BILL_STATUS_LABEL[b.status] || b.status,
+          amount_text: formatYuan(b.total_amount_fen)
+        });
+      });
+    }
+    this.setData({ detail: detail });
+  },
   checkin: function () {
     go('/pages/receivable-contract/edit?room_id=' + this.id);
   },

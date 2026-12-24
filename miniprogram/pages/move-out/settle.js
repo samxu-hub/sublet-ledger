@@ -4,7 +4,16 @@ const { yuanToFen, fenToYuan, formatYuan } = require('../../utils/money');
 const { toast } = require('../../utils/nav');
 
 Page({
-  data: { preview: null, form: {}, net_text: '', net_label: '', preview_text: '' },
+  data: {
+    preview: null,
+    form: {},
+    net_text: '',
+    net_label: '',
+    net_type: '',
+    preview_text: '',
+    refund_lines: [],
+    charge_lines: []
+  },
   onLoad: function (q) {
     try {
       const preview = settlementService.previewSettlement(q.contract_id);
@@ -49,7 +58,21 @@ Page({
     this.setData({
       net_text: formatYuan(Math.abs(netFen)),
       net_label: net.label,
-      preview_text: '押金 ' + fenToYuan(d.deposit_fen) + ' · 未结租金 ' + fenToYuan(d.unpaid_rent_fen) + ' · 最后水电 ' + fenToYuan(d.final_utility_fen)
+      net_type: net.type,
+      preview_text: '押金 ' + fenToYuan(d.deposit_fen) + ' · 未结租金 ' + fenToYuan(d.unpaid_rent_fen) + ' · 最后水电 ' + fenToYuan(d.final_utility_fen),
+      refund_lines: [
+        { title: '原押金', amount: formatYuan(d.deposit_fen) },
+        { title: '其他应退', amount: formatYuan(payload.other_refund_fen) }
+      ],
+      charge_lines: [
+        { title: '未结租金', amount: formatYuan(d.unpaid_rent_fen) },
+        { title: '未结账单', amount: formatYuan(d.unpaid_bill_fen) },
+        { title: '退租水电', amount: formatYuan(d.final_utility_fen) },
+        { title: '卫生扣款', amount: formatYuan(payload.cleaning_deduction_fen) },
+        { title: '损坏扣款', amount: formatYuan(payload.damage_deduction_fen) },
+        { title: '违约金', amount: formatYuan(payload.penalty_fen) },
+        { title: '其他扣款', amount: formatYuan(payload.other_deduction_fen) }
+      ]
     });
   },
   next: function () {

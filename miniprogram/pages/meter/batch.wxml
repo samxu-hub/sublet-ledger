@@ -1,21 +1,61 @@
 <view class="page">
+  <view wx:if="{{voice_enabled}}" class="btn btn-primary voice-entry" bindtap="openVoice">语音抄表</view>
   <view class="card">
     <view class="title">选择房源</view>
     <text class="chip {{property_id === item.id ? 'chip-on' : ''}}" wx:for="{{properties}}" wx:key="id" data-id="{{item.id}}" bindtap="pickProperty">{{item.name}}</text>
+    <view class="seg" style="margin-top:8rpx;">
+      <view class="seg-item {{meter_type === 'all' ? 'seg-on' : ''}}" data-v="all" bindtap="setType">全部</view>
+      <view class="seg-item {{meter_type === 'electricity' ? 'seg-on' : ''}}" data-v="electricity" bindtap="setType">电表</view>
+      <view class="seg-item {{meter_type === 'water' ? 'seg-on' : ''}}" data-v="water" bindtap="setType">水表</view>
+      <view class="seg-item {{meter_type === 'gas' ? 'seg-on' : ''}}" data-v="gas" bindtap="setType">燃气</view>
+    </view>
   </view>
-  <view class="card" wx:for="{{sheet.meters}}" wx:key="id">
-    <view class="row"><text class="title">{{item.name}}</text><text class="muted">{{item.room_name}}</text></view>
-    <view class="muted">上次 {{item.previous_value}} · 单价 {{item.unit_price_yuan}}</view>
-    <input class="input" type="digit" placeholder="本次读数" value="{{drafts[item.id] || ''}}" data-id="{{item.id}}" bindinput="onReading" />
+  <view class="card {{highlight_meter_id === item.id ? 'meter-highlight' : ''}}" wx:for="{{sheet.meters}}" wx:key="id">
+    <view class="row">
+      <text class="title">{{item.name}}</text>
+      <text class="tag tag-info">{{item.room_name}}</text>
+    </view>
+    <view class="row" style="margin:12rpx 0;">
+      <text class="tag tag-vacant">上次 {{item.previous_value}}</text>
+      <text class="muted">单价 {{item.unit_price_yuan}}</text>
+    </view>
+    <input class="input meter-input" type="digit" placeholder="本次读数" value="{{drafts[item.id] || ''}}" data-id="{{item.id}}" bindinput="onReading" />
+    <view class="row" style="margin-top:12rpx;" wx:if="{{previews[item.id]}}">
+      <text class="tag tag-warn">{{previews[item.id].usage_text}}</text>
+      <text class="num" style="font-size:32rpx;">{{previews[item.id].fee_text}}</text>
+    </view>
     <view class="grid-2" style="margin-top:16rpx;">
       <view class="btn btn-ghost" data-id="{{item.id}}" bindtap="takePhoto">拍照存证</view>
       <view class="btn btn-primary" data-id="{{item.id}}" bindtap="saveOne">保存本表</view>
     </view>
-    <view class="muted" wx:if="{{photos[item.id]}}">已拍照</view>
+    <image wx:if="{{photos[item.id]}}" class="thumb" src="{{photos[item.id]}}" mode="aspectFill" style="margin-top:12rpx;"></image>
   </view>
   <view wx:if="{{sheet && !sheet.meters.length}}" class="empty">这套房还没有表计，请先添加。</view>
   <view class="bottom-bar">
     <view class="btn btn-ghost" bindtap="history">历史</view>
-    <view class="btn btn-primary" bindtap="addMeter">添加表计</view>
+    <view class="btn btn-ghost" bindtap="addMeter">加表</view>
+    <view class="btn btn-primary" bindtap="saveAll">保存并入账{{filled_count ? ' · ' + filled_count : ''}}</view>
+  </view>
+
+  <view class="voice-mask" wx:if="{{voice_open}}" bindtap="closeVoice">
+    <view class="voice-sheet" catchtap="noop">
+      <view class="title">语音抄表</view>
+      <view class="muted" style="margin:8rpx 0 16rpx;">{{voice_hint}}</view>
+      <input class="input" placeholder="例如：A间电表 520" value="{{voice_text}}" bindinput="onVoiceInput" />
+      <view style="margin-top:16rpx;">
+        <text class="chip" wx:for="{{demo_phrases}}" wx:key="*this" data-text="{{item}}" bindtap="useVoicePhrase">{{item}}</text>
+      </view>
+      <view class="btn btn-ghost" bindtap="tryVoiceMic">尝试语音输入</view>
+      <view wx:if="{{voice_preview}}" class="voice-preview">
+        <view class="title">{{voice_preview.ok ? '请确认填入' : '未能填入'}}</view>
+        <view class="muted" style="margin-top:8rpx;">{{voice_preview.message}}</view>
+        <view wx:for="{{voice_preview.lines}}" wx:key="*this" class="muted" style="margin-top:6rpx;">{{item}}</view>
+        <view wx:if="{{voice_preview.warn}}" class="tag tag-warn" style="margin-top:12rpx;">{{voice_preview.warn}}</view>
+      </view>
+      <view class="grid-2" style="margin-top:16rpx;">
+        <view class="btn btn-ghost" bindtap="closeVoice">取消</view>
+        <view class="btn btn-primary" bindtap="confirmVoiceFill">确认填入</view>
+      </view>
+    </view>
   </view>
 </view>

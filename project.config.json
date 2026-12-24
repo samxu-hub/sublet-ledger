@@ -33,6 +33,7 @@
   "compileType": "miniprogram",
   "libVersion": "3.7.0",
   "appid": "touristappid",
+  "cloudfunctionRoot": "cloudfunctions/",
   "projectname": "sublet-ledger",
   "miniprogramRoot": "miniprogram/",
   "condition": {},

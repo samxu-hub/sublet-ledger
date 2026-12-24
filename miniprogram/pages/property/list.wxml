@@ -1,18 +1,51 @@
 <view class="page">
+  <view class="summary-bar">
+    <view class="summary-item"><text class="k">总房源</text><text class="v">{{summary.properties}}</text></view>
+    <view class="summary-item"><text class="k">总房间</text><text class="v">{{summary.rooms}}</text></view>
+    <view class="summary-item"><text class="k">已租</text><text class="v" style="color:#00b578;">{{summary.occupied}}</text></view>
+    <view class="summary-item"><text class="k">空置</text><text class="v" style="color:#8c95a6;">{{summary.vacant}}</text></view>
+  </view>
   <view class="grid-2" style="margin-bottom: 20rpx;">
     <view class="btn btn-ghost" bindtap="landlords">原房东</view>
     <view class="btn btn-ghost" bindtap="tenants">租客</view>
   </view>
-  <view wx:if="{{!list.length}}" class="empty">还没有房源</view>
-  <view class="card" wx:for="{{list}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
+  <view wx:if="{{!list.length}}" class="empty">
+    还没有房源
+    <view class="btn btn-primary" bindtap="add">新建第一套房</view>
+  </view>
+  <view class="prop-card" wx:for="{{list}}" wx:key="id">
     <view class="row">
-      <text class="title">{{item.name}}</text>
-      <text class="tag">{{item.rent_mode === 'whole' ? '整租' : '合租'}}</text>
+      <view>
+        <view class="title">{{item.name}}</view>
+        <view class="muted">{{item.address || '未填地址'}}</view>
+      </view>
+      <text class="tag tag-info">{{item.rent_mode === 'whole' ? '整租' : '合租'}}</text>
     </view>
-    <view class="muted">{{item.address || '未填地址'}}</view>
-    <view class="muted">在租 {{item.occupied_count}} · 空置 {{item.vacant_count}}</view>
+    <view class="grid-2" style="margin-top:16rpx;">
+      <view class="btn btn-ghost btn-sm" catchtap="meter" data-id="{{item.id}}">抄表</view>
+      <view class="btn btn-primary btn-sm" catchtap="open" data-id="{{item.id}}">管理</view>
+    </view>
+    <view class="room-grid">
+      <view class="room-tile {{room.tone}}" wx:for="{{item.rooms}}" wx:for-item="room" wx:key="id" catchtap="openRoom" data-id="{{room.id}}">
+        <view class="row">
+          <text class="room-name">{{room.name}}</text>
+          <text class="tag {{room.status === 'occupied' ? 'tag-ok' : 'tag-vacant'}}">{{room.status === 'occupied' ? '已租' : '空置'}}</text>
+        </view>
+        <view wx:if="{{room.status === 'occupied'}}">
+          <view class="muted">{{room.tenant_name || '在租'}}</view>
+          <view class="num" style="font-size:32rpx;">{{room.rent_text}}</view>
+          <text class="tag {{room.tone === 'overdue' ? 'tag-danger' : room.tone === 'due' ? 'tag-warn' : 'tag-ok'}}">{{room.bill_label}}</text>
+        </view>
+        <view wx:else>
+          <view class="muted">空置待租</view>
+          <view class="btn btn-primary btn-sm" style="margin-top:12rpx;" catchtap="checkin" data-id="{{room.id}}">+ 办理入住</view>
+        </view>
+      </view>
+    </view>
   </view>
   <view class="bottom-bar">
     <view class="btn btn-primary" bindtap="add">新建房源</view>
   </view>
 </view>
+
+<pet-assistant />

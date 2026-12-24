@@ -87,16 +87,18 @@ function saveProperty(input) {
 }
 
 function saveRoom(input) {
+  if (!String(input.name || '').trim()) throw new Error('请填写房间名称');
+  const existing = input.id ? db.get('rooms', input.id) : null;
   return db.upsert('rooms', {
     id: input.id,
-    property_id: input.property_id,
-    name: input.name,
-    room_code: input.room_code,
-    is_whole_unit_default: !!input.is_whole_unit_default,
-    area_sqm: input.area_sqm || '',
-    status: input.status || 'vacant',
-    sort_order: input.sort_order || 0,
-    notes: input.notes || ''
+    property_id: input.property_id || (existing ? existing.property_id : ''),
+    name: String(input.name).trim(),
+    room_code: input.room_code !== undefined ? input.room_code : (existing ? existing.room_code : ''),
+    is_whole_unit_default: input.is_whole_unit_default !== undefined ? !!input.is_whole_unit_default : (existing ? !!existing.is_whole_unit_default : false),
+    area_sqm: input.area_sqm !== undefined ? input.area_sqm : (existing ? existing.area_sqm : ''),
+    status: input.status !== undefined ? input.status : (existing ? existing.status : 'vacant'),
+    sort_order: input.sort_order !== undefined ? input.sort_order : (existing ? existing.sort_order : 0),
+    notes: input.notes !== undefined ? input.notes : (existing ? existing.notes : '')
   });
 }
 
@@ -134,6 +136,7 @@ function listLandlords() {
 }
 
 function saveLandlord(input) {
+  if (!String(input.name || '').trim()) throw new Error('请填写原房东姓名');
   return db.upsert('landlords', {
     id: input.id,
     name: input.name,
@@ -150,6 +153,7 @@ function listTenants() {
 }
 
 function saveTenant(input) {
+  if (!String(input.name || '').trim()) throw new Error('请填写租客姓名');
   return db.upsert('tenants', {
     id: input.id,
     name: input.name,

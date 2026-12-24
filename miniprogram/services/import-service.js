@@ -37,25 +37,35 @@ function applyImport(text) {
 
       let property = propertyMap[row.property_name];
       if (!property) {
-        const saved = propertyService.saveProperty({
-          name: row.property_name,
-          address: row.address,
-          rent_mode: row.rent_mode,
-          room_codes: row.rent_mode === 'shared' ? [row.room_code] : undefined
+        property = db.list('properties').find(function (p) {
+          return p.name === row.property_name && p.status !== 'archived';
         });
-        property = saved.property;
+        if (!property) {
+          const saved = propertyService.saveProperty({
+            name: row.property_name,
+            address: row.address,
+            rent_mode: row.rent_mode,
+            room_codes: row.rent_mode === 'shared' ? [row.room_code] : undefined
+          });
+          property = saved.property;
+        }
         propertyMap[row.property_name] = property;
-        contractService.savePayableContract({
-          property_id: property.id,
-          landlord_id: landlord.id,
-          start_date: row.payable_start,
-          end_date: row.payable_end,
-          monthly_rent_fen: row.payable_monthly_rent_fen,
-          deposit_fen: row.payable_deposit_fen,
-          payment_cycle: row.payment_cycle,
-          payment_day: 1,
-          status: 'active'
+        const hasActivePayable = db.list('payable_contracts').some(function (c) {
+          return c.property_id === property.id && c.status === 'active';
         });
+        if (!hasActivePayable) {
+          contractService.savePayableContract({
+            property_id: property.id,
+            landlord_id: landlord.id,
+            start_date: row.payable_start,
+            end_date: row.payable_end,
+            monthly_rent_fen: row.payable_monthly_rent_fen,
+            deposit_fen: row.payable_deposit_fen,
+            payment_cycle: row.payment_cycle,
+            payment_day: 1,
+            status: 'active'
+          });
+        }
       }
 
       let room = db.list('rooms').find(function (r) {
@@ -75,11 +85,19 @@ function applyImport(text) {
       }
 
       if (row.tenant_name) {
-        const tenant = propertyService.saveTenant({
-          name: row.tenant_name,
-          phone: row.tenant_phone
+        let tenant = db.list('tenants').find(function (t) {
+          return t.name === row.tenant_name && (!row.tenant_phone || t.phone === row.tenant_phone);
         });
-        contractService.saveReceivableContract({
+        if (!tenant) {
+          tenant = propertyService.saveTenant({
+            name: row.tenant_name,
+            phone: row.tenant_phone
+          });
+        }
+        const hasActiveLease = db.list('receivable_contracts').some(function (c) {
+          return c.room_id === room.id && c.status === 'active';
+        });
+        if (!hasActiveLease) contractService.saveReceivableContract({
           property_id: property.id,
           room_id: room.id,
           tenant_id: tenant.id,

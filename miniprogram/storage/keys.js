@@ -24,7 +24,7 @@ const COLLECTIONS = [
 
 const META_KEY = 'db.meta';
 const SCHEMA_VERSION = '1.0.0';
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.6.2';
 
 function collectionKey(name) {
   return 'db.' + name;

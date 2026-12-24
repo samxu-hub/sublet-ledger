@@ -1,0 +1,74 @@
+<block wx:if="{{enabled}}">
+  <view class="pet-fab-wrap {{bouncing ? 'pet-pop' : ''}}" bindtap="toggleDrawer">
+    <view class="pet-bubble" style="border-color: {{active.accent}}; color: {{active.accent}};">
+      <text>{{digest.bubble}}</text>
+    </view>
+    <view class="pet-avatar-ring" style="border-color: {{active.accent}}; background: {{active.bg}};">
+      <image class="pet-avatar-img" src="{{active.avatar}}" mode="aspectFit" />
+      <view wx:if="{{digest.overdue_count > 0}}" class="pet-badge">{{digest.overdue_count}}</view>
+    </view>
+    <view class="pet-name-pill" style="background: {{active.accent}};">{{active.name}}</view>
+  </view>
+
+  <view wx:if="{{open}}" class="pet-mask" bindtap="closeDrawer">
+    <view class="pet-sheet" catchtap="noop">
+      <view class="pet-sheet-head">
+        <view class="pet-sheet-hero" style="background: {{active.bg}};">
+          <image class="pet-sheet-img" src="{{active.avatar}}" mode="aspectFit" />
+        </view>
+        <view class="pet-sheet-info">
+          <view class="pet-sheet-title">
+            <text class="pet-sheet-name">{{active.name}}</text>
+            <text class="pet-sheet-role" style="background: {{active.bg}}; color: {{active.accent}};">{{active.role}}</text>
+          </view>
+          <view class="pet-sheet-tagline">{{active.tagline}}</view>
+        </view>
+        <view class="pet-close" bindtap="closeDrawer">✕</view>
+      </view>
+
+      <view class="pet-speech-box" style="border-left-color: {{active.accent}}; background: {{active.bg}};">
+        <text>{{digest.speech}}</text>
+      </view>
+
+      <view class="pet-metrics">
+        <view class="pet-metric">
+          <text class="pet-mk">待收账单</text>
+          <text class="pet-mv">{{digest.unpaid_count}} 笔</text>
+        </view>
+        <view class="pet-metric">
+          <text class="pet-mk">待收合计</text>
+          <text class="pet-mv" style="color:#1677FF;">{{digest.unpaid_text}}</text>
+        </view>
+        <view class="pet-metric">
+          <text class="pet-mk">空置房</text>
+          <text class="pet-mv">{{digest.vacant_count}} 间</text>
+        </view>
+      </view>
+
+      <view class="pet-section-label">切换值班宝贝</view>
+      <view class="pet-switcher">
+        <view
+          wx:for="{{pets}}"
+          wx:key="id"
+          class="pet-switch-item {{active.id === item.id ? 'pet-switch-on' : ''}}"
+          style="{{active.id === item.id ? 'border-color:' + item.accent + ';background:' + item.bg : ''}}"
+          data-id="{{item.id}}"
+          bindtap="switchPet"
+        >
+          <image class="pet-switch-img" src="{{item.avatar}}" mode="aspectFit" />
+          <text class="pet-switch-name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="pet-section-label">快捷办理</view>
+      <view class="pet-actions">
+        <view class="pet-act-btn" bindtap="goBills">去收租催账</view>
+        <view class="pet-act-btn" bindtap="goMeter">去集中抄表</view>
+        <view class="pet-act-btn" bindtap="goProfit">看利润看板</view>
+        <view class="pet-act-btn" bindtap="goBackup">数据备份</view>
+      </view>
+
+      <view class="pet-footer" bindtap="goSettings">可在「设置」中随时开启或隐藏三宝小客服 ›</view>
+    </view>
+  </view>
+</block>

@@ -43,7 +43,7 @@ function deriveReceivableStatus(bill) {
   if (bill.status === 'cancelled') return 'cancelled';
   const total = Number(bill.total_amount_fen) || 0;
   const settled = (Number(bill.paid_amount_fen) || 0) + (Number(bill.offset_amount_fen) || 0);
-  if (total <= 0 && (Number(bill.discount_amount_fen) || 0) > 0) return 'paid';
+  if (total <= 0) return 'paid';
   if (settled <= 0) return 'unpaid';
   if (settled < total) return 'partial';
   return 'paid';

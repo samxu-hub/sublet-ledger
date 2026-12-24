@@ -28,6 +28,10 @@ function countCollections(collections) {
 function exportBackup() {
   db.ensureInitialized();
   const collections = db.exportCollections(true);
+  const settingsService = require('../services/settingsService');
+  collections.app_settings = (collections.app_settings || []).map(function (row) {
+    return settingsService.redactSettingsForBackup(row);
+  });
   const meta = db.getMeta() || {};
   const checksum = checksumCollections(collections);
   return {
@@ -83,7 +87,10 @@ function validateBackup(payload) {
       return acc;
     }, {})
   );
-  if (meta.checksum && meta.checksum !== checksum) {
+  if (!meta.checksum) {
+    throw new Error('备份缺少校验和 checksum，拒绝导入');
+  }
+  if (meta.checksum !== checksum) {
     throw new Error('备份校验失败，文件可能已损坏');
   }
   return true;
@@ -92,15 +99,26 @@ function validateBackup(payload) {
 function importBackup(payload) {
   db.ensureInitialized();
   const prevMeta = JSON.parse(JSON.stringify(db.getMeta() || {}));
-  const snapshot = exportBackup();
+  const prevRawCollections = JSON.parse(JSON.stringify(db.exportCollections(true)));
   try {
     const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
     validateBackup(parsed);
+    const previousSettings = db.list('app_settings')[0] || {};
+    const previousToken = previousSettings.sync_token || previousSettings.syncToken || '';
     const collections = {};
     COLLECTIONS.forEach(function (name) {
       collections[name] = parsed.collections[name] || [];
     });
+    collections.app_settings = (collections.app_settings || []).map(function (row) {
+      const next = Object.assign({}, row);
+      if (!next.sync_token && !next.syncToken && previousToken) next.sync_token = previousToken;
+      if (next.syncToken !== undefined && !next.syncToken && next.sync_token) next.syncToken = next.sync_token;
+      delete next.sync_token_redacted;
+      return next;
+    });
     db.importCollections(collections);
+    const settingsService = require('../services/settingsService');
+    settingsService.ensureSettingsDefaults();
     const meta = db.getMeta() || {};
     meta.schema_version = parsed.backup_metadata.schema_version || SCHEMA_VERSION;
     meta.app_version = APP_VERSION;
@@ -109,7 +127,7 @@ function importBackup(payload) {
     db.setMeta(meta);
     return { ok: true };
   } catch (err) {
-    db.importCollections(snapshot.collections);
+    db.importCollections(prevRawCollections);
     db.setMeta(prevMeta);
     throw err;
   }

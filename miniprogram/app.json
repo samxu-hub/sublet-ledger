@@ -32,20 +32,22 @@
     "pages/stats/index",
     "pages/backup/index",
     "pages/export/index",
-    "pages/settings/index"
+    "pages/settings/index",
+    "pages/settings/voice/index",
+    "pages/settings/sync/index"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#1B6B4A",
+    "navigationBarBackgroundColor": "#1677FF",
     "navigationBarTitleText": "二房东账本",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#F4F1EA",
+    "backgroundColor": "#F4F6F9",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#6B6B6B",
-    "selectedColor": "#1B6B4A",
+    "color": "#8C95A6",
+    "selectedColor": "#1677FF",
     "backgroundColor": "#FFFFFF",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/workbench/index",

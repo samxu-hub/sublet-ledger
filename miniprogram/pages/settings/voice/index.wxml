@@ -1,0 +1,44 @@
+<view class="page">
+  <view class="card">
+    <view class="title">语音快捷录入</view>
+    <view class="muted" style="margin:8rpx 0 16rpx;">默认使用微信免费能力或手机键盘语音，不产生费用。</view>
+    <view class="switch-row">
+      <text>开启语音快捷录入</text>
+      <switch checked="{{voice_enabled}}" color="#1677FF" bindchange="onEnabled" />
+    </view>
+    <view class="switch-row">
+      <text>解析成功时震动并二次确认</text>
+      <switch checked="{{voice_confirm_vibrate}}" color="#1677FF" bindchange="onVibrate" />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="field">
+      <text class="label">识别语言</text>
+      <picker mode="selector" range="{{lang_options}}" range-key="label" value="{{lang_index}}" bindchange="onLang">
+        <view class="picker">{{lang_label}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">语音引擎</text>
+      <picker mode="selector" range="{{engine_options}}" range-key="label" value="{{engine_index}}" bindchange="onEngine">
+        <view class="picker">{{engine_label}}</view>
+      </picker>
+    </view>
+    <view wx:if="{{reserved_hint}}" class="voice-preview">{{reserved_hint}}</view>
+  </view>
+
+  <view class="card">
+    <view class="title">语音口令即时测试</view>
+    <view class="muted" style="margin:8rpx 0 16rpx;">可输入或点选示例，立刻看到结构化结果。本页只解析，不会写入账本。</view>
+    <input class="input" placeholder="例如：A间电表 520" value="{{test_text}}" bindinput="onTestInput" />
+    <view style="margin-top:16rpx;">
+      <text class="chip" wx:for="{{demo_phrases}}" wx:key="*this" data-text="{{item}}" bindtap="usePhrase">{{item}}</text>
+    </view>
+    <view class="btn btn-ghost" style="margin-top:8rpx;" bindtap="tryMic">尝试语音输入</view>
+    <view wx:if="{{parse_result}}" class="voice-preview">
+      <view class="title">{{parse_result.title}}</view>
+      <view wx:for="{{parse_result.lines}}" wx:key="*this" class="muted" style="margin-top:8rpx;">{{item}}</view>
+    </view>
+  </view>
+</view>

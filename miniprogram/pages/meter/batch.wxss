@@ -1,0 +1,6 @@
+.meter-input {
+  margin-top: 8rpx;
+}
+.voice-entry {
+  margin-bottom: 20rpx;
+}

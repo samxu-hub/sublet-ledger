@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "房源"
+  "navigationBarTitleText": "房源",
+  "usingComponents": {
+    "pet-assistant": "/components/pet-assistant/index"
+  }
 }

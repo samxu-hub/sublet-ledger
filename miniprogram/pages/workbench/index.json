@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "工作台"
+  "navigationBarTitleText": "工作台",
+  "usingComponents": {
+    "pet-assistant": "/components/pet-assistant/index"
+  }
 }

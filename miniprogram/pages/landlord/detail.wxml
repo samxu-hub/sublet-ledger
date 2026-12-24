@@ -3,9 +3,13 @@
     <view class="title">{{landlord.name}}</view>
     <view class="muted">{{landlord.phone}} {{landlord.wechat_id}}</view>
   </view>
+  <view class="section-title">收房合同</view>
+  <view wx:if="{{!contracts.length}}" class="empty">暂无收房合同</view>
   <view class="card" wx:for="{{contracts}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
-    <view>收房合同 {{item.start_date}} 至 {{item.end_date}}</view>
-    <view class="muted">{{item.status}}</view>
+    <view class="row">
+      <text> {{item.start_date}} 至 {{item.end_date}}</text>
+      <text class="tag {{item.status === 'active' ? 'tag-ok' : 'tag-vacant'}}">{{item.status_label}}</text>
+    </view>
   </view>
   <view class="bottom-bar"><view class="btn btn-ghost" bindtap="edit">编辑</view></view>
 </view>

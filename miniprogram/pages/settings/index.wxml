@@ -4,5 +4,38 @@
     <view class="field"><text class="label">催租结尾句</text><input class="input" value="{{remind_footer_text}}" data-k="remind_footer_text" bindinput="onInput" /></view>
     <view class="field"><text class="label">本机备注名</text><input class="input" value="{{device_label}}" data-k="device_label" bindinput="onInput" /></view>
   </view>
+  <view class="card">
+    <view class="row" style="margin-bottom:16rpx;">
+      <view>
+        <view class="title">三宝动态小客服</view>
+        <view class="muted">开单、麻糕、麻球常驻右下角陪你对账</view>
+      </view>
+      <switch checked="{{pet_assistant_enabled}}" color="#1677FF" bindchange="onPetEnabled" />
+    </view>
+    <view wx:if="{{pet_assistant_enabled}}" class="field" style="margin-bottom:0;">
+      <text class="label">默认出场宝贝</text>
+      <picker mode="selector" range="{{pet_options}}" range-key="label" value="{{pet_index}}" bindchange="onPetPick">
+        <view class="picker">{{pet_label}}</view>
+      </picker>
+    </view>
+  </view>
+  <view class="card" bindtap="openVoice">
+    <view class="row">
+      <view>
+        <view class="title">语音功能设置</view>
+        <view class="muted">免费口令录入、语言与二次确认</view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+  <view class="card" bindtap="openSync">
+    <view class="row">
+      <view>
+        <view class="title">云同步与线路设置</view>
+        <view class="muted">微信云开发或 Cloudflare 双线，照片留在本机</view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
   <view class="bottom-bar"><view class="btn btn-primary" bindtap="save">保存设置</view></view>
 </view>

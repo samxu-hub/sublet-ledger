@@ -1,0 +1,3 @@
+.banner-ok, .banner-danger, .banner-info {
+  margin-bottom: 20rpx;
+}

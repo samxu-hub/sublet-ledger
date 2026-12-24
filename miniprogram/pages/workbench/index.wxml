@@ -1,54 +1,103 @@
-<view class="page" wx:if="{{vm}}">
-  <view class="card">
-    <view class="title">房态与收租</view>
-    <view class="muted">在租 {{vm.occupied_count}} · 空置 {{vm.vacant_count}} · 待办 {{vm.reminders.total}}</view>
-    <view class="muted" wx:if="{{vm.demo_mode}}">当前是模拟演示数据，可在设置里清空后正式记账。</view>
-  </view>
-
-  <view class="grid-2" style="margin-bottom: 20rpx;">
-    <view class="btn btn-primary" bindtap="goMeter">集中抄表</view>
-    <view class="btn btn-primary" bindtap="goCollect">快速收租</view>
-    <view class="btn btn-ghost" bindtap="goRooms">房态总览</view>
-    <view class="btn btn-ghost" bindtap="goBackup">批量导入/备份</view>
-  </view>
-
-  <view class="card" wx:if="{{!vm.last_backup_at}}">
-    <view class="title">还没有备份</view>
-    <view class="muted">微信缓存可能被清理，请尽快导出 JSON 备份。</view>
-    <view class="btn btn-warn" style="margin-top: 16rpx;" bindtap="goBackup">马上去备份</view>
-  </view>
-
-  <view class="card">
-    <view class="title">7 天内待收租</view>
-    <view wx:if="{{!vm.reminders.rent_due.length}}" class="muted">暂无</view>
-    <view class="card" style="background:#f7f7f5;" wx:for="{{vm.reminders.rent_due}}" wx:key="id" bindtap="openRent" data-id="{{item.id}}">
-      <view class="row"><text>{{item.title}}</text><text class="tag {{item.overdue ? 'tag-danger' : 'tag-warn'}}">{{item.overdue ? '逾期' : item.due_date}}</text></view>
-      <view class="muted">{{item.subtitle}}</view>
+<view class="page page-hero page-tab" wx:if="{{vm}}">
+  <view class="hero">
+    <view class="hero-kicker">本月待收总额（元）</view>
+    <view class="hero-money">{{vm.kpi.month_due_text}}</view>
+    <view class="hero-metrics">
+      <view class="hero-metric">
+        <text class="k">本月实收</text>
+        <text class="v">{{vm.kpi.month_received_text}}</text>
+      </view>
+      <view class="hero-metric">
+        <text class="k">在租/总房间</text>
+        <text class="v">{{vm.kpi.occupied_text}}</text>
+      </view>
+      <view class="hero-metric">
+        <text class="k">7日待办</text>
+        <text class="v">{{vm.kpi.todo_text}}</text>
+      </view>
     </view>
   </view>
 
-  <view class="card">
-    <view class="title">合同到期 / 应付原房东</view>
-    <view wx:if="{{!vm.reminders.contract_expire.length && !vm.reminders.payable_due.length}}" class="muted">暂无</view>
-    <view class="card" style="background:#f7f7f5;" wx:for="{{vm.reminders.contract_expire}}" wx:key="id" bindtap="openContract" data-id="{{item.id}}">
-      <view>{{item.title}}</view>
-      <view class="muted">{{item.subtitle}} · {{item.due_date}}</view>
+  <view class="overlap">
+    <view class="quick-grid">
+      <view class="quick-item" bindtap="goMeter">
+        <view class="quick-icon qi-blue">抄</view>
+        <view class="quick-label">集中抄表</view>
+      </view>
+      <view class="quick-item" bindtap="goCollect">
+        <view class="quick-icon qi-green">收</view>
+        <view class="quick-label">快速收租</view>
+      </view>
+      <view class="quick-item" bindtap="goAdd">
+        <view class="quick-icon qi-orange">房</view>
+        <view class="quick-label">新增房源</view>
+      </view>
+      <view class="quick-item" bindtap="goStats">
+        <view class="quick-icon qi-purple">利</view>
+        <view class="quick-label">利润看板</view>
+      </view>
     </view>
-    <view class="card" style="background:#f7f7f5;" wx:for="{{vm.reminders.payable_due}}" wx:key="id" bindtap="openPayable" data-id="{{item.id}}">
-      <view class="row"><text>{{item.title}}</text><text class="tag {{item.overdue ? 'tag-danger' : 'tag-warn'}}">{{item.due_date}}</text></view>
-      <view class="muted">{{item.subtitle}}</view>
-    </view>
+    <view class="btn btn-ghost" style="margin-top:16rpx;" bindtap="goBackup">备份与导入</view>
   </view>
 
-  <view id="rooms" class="card">
-    <view class="title">全部房间</view>
-    <view wx:if="{{!vm.rooms.length}}" class="empty">还没有房源，先到「房源」里新建一套。</view>
-    <view class="card" style="background:#f7f7f5;" wx:for="{{vm.rooms}}" wx:key="id" bindtap="openRoom" data-id="{{item.room.id}}">
+  <view class="body-pad">
+    <view class="demo-banner" wx:if="{{vm.demo_mode}}">当前是模拟演示数据，可在「我的」里清空后正式记账。</view>
+    <view class="card" wx:if="{{!vm.last_backup_at}}">
+      <view class="title">还没有备份</view>
+      <view class="muted">微信缓存可能被清理，请尽快导出 JSON 备份。</view>
+      <view class="btn btn-warn" style="margin-top:16rpx;" bindtap="goBackup">马上去备份</view>
+    </view>
+
+    <view class="section-title">7天内待办提醒</view>
+    <view class="seg">
+      <view class="seg-item {{todoFilter === 'all' ? 'seg-on' : ''}}" data-v="all" bindtap="setTodoFilter">全部</view>
+      <view class="seg-item {{todoFilter === 'rent' ? 'seg-on' : ''}}" data-v="rent" bindtap="setTodoFilter">待收租</view>
+      <view class="seg-item {{todoFilter === 'expire' ? 'seg-on' : ''}}" data-v="expire" bindtap="setTodoFilter">快到期</view>
+      <view class="seg-item {{todoFilter === 'payable' ? 'seg-on' : ''}}" data-v="payable" bindtap="setTodoFilter">付原房东</view>
+    </view>
+    <view wx:if="{{!todos.length}}" class="empty">这几天没有待办，账本很清爽。</view>
+    <view class="todo-card" wx:for="{{todos}}" wx:key="id" bindtap="openTodo" data-id="{{item.id}}" data-kind="{{item.kind}}">
+      <view class="todo-accent {{item.overdue ? 'danger' : item.kind === 'payable' ? 'info' : 'warn'}}"></view>
+      <view class="todo-main">
+        <view class="row">
+          <text class="tag tag-info">{{item.room_badge}}</text>
+          <text class="tag {{item.overdue ? 'tag-danger' : 'tag-warn'}}">{{item.countdown}}</text>
+        </view>
+        <view class="title" style="margin-top:10rpx;">{{item.tenant_name || item.title}}</view>
+        <view class="muted">{{item.title}}</view>
+        <view class="num">{{item.amount_text}}</view>
+      </view>
+      <view class="btn btn-primary btn-sm todo-action">{{item.action_text}}</view>
+    </view>
+
+    <view class="section-title">房态速览</view>
+    <view class="room-strip">
+      <view class="room-pill">
+        <view class="muted">在租</view>
+        <view class="num" style="color:#00b578;">{{vm.occupied_count}}</view>
+      </view>
+      <view class="room-pill">
+        <view class="muted">空置</view>
+        <view class="num" style="color:#8c95a6;">{{vm.vacant_count}}</view>
+      </view>
+      <view class="room-pill" bindtap="goRooms">
+        <view class="muted">全部房间</view>
+        <view class="num">{{vm.rooms.length}}</view>
+      </view>
+    </view>
+    <view class="card" style="margin-top:20rpx;" wx:if="{{!vm.rooms.length}}">
+      <view class="empty">还没有房源，先新建一套。
+        <view class="btn btn-primary" bindtap="goAdd">新增房源</view>
+      </view>
+    </view>
+    <view class="card" wx:for="{{vm.rooms}}" wx:key="id" bindtap="openRoom" data-id="{{item.room.id}}">
       <view class="row">
-        <text>{{item.property.name}} · {{item.room.name}}</text>
-        <text class="tag">{{item.status_label}}</text>
+        <text class="title">{{item.property.name}} · {{item.room.name}}</text>
+        <text class="tag {{item.room.status === 'occupied' ? 'tag-ok' : 'tag-vacant'}}">{{item.status_label}}</text>
       </view>
       <view class="muted">{{item.tenant ? item.tenant.name : '暂无租客'}} · {{item.bill_status_label}}</view>
     </view>
   </view>
 </view>
+
+<pet-assistant />

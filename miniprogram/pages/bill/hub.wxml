@@ -1,26 +1,89 @@
 <view class="page">
-  <view class="grid-2" style="margin-bottom:16rpx;">
-    <view class="btn {{tab === 'receivable' ? 'btn-primary' : 'btn-ghost'}}" data-v="receivable" bindtap="setTab">应收租客</view>
-    <view class="btn {{tab === 'payable' ? 'btn-primary' : 'btn-ghost'}}" data-v="payable" bindtap="setTab">应付房东</view>
+  <view class="seg">
+    <view class="seg-item {{tab === 'receivable' ? 'seg-on' : ''}}" data-v="receivable" bindtap="setTab">租客应收</view>
+    <view class="seg-item {{tab === 'payable' ? 'seg-on' : ''}}" data-v="payable" bindtap="setTab">原房东应付</view>
   </view>
-  <view>
-    <text class="chip {{filter === 'open' ? 'chip-on' : ''}}" data-v="open" bindtap="setFilter">未结清</text>
-    <text class="chip {{filter === 'overdue' ? 'chip-on' : ''}}" data-v="overdue" bindtap="setFilter">逾期</text>
+  <scroll-view scroll-x class="filter-scroll">
     <text class="chip {{filter === 'all' ? 'chip-on' : ''}}" data-v="all" bindtap="setFilter">全部</text>
-  </view>
+    <text class="chip {{filter === 'unpaid' ? 'chip-on' : ''}}" data-v="unpaid" bindtap="setFilter">待收</text>
+    <text class="chip {{filter === 'partial' ? 'chip-on' : ''}}" data-v="partial" bindtap="setFilter">部分收</text>
+    <text class="chip {{filter === 'overdue' ? 'chip-on' : ''}}" data-v="overdue" bindtap="setFilter">逾期</text>
+    <text class="chip {{filter === 'paid' ? 'chip-on' : ''}}" data-v="paid" bindtap="setFilter">已结清</text>
+  </scroll-view>
+  <view class="muted" style="margin-bottom:16rpx;">{{summary_text}}</view>
+  <view wx:if="{{voice_enabled && tab === 'receivable'}}" class="btn btn-primary voice-entry" bindtap="openVoice">语音记收款</view>
+
   <view wx:if="{{tab === 'receivable'}}">
-    <view class="card" wx:for="{{receivable}}" wx:key="id" bindtap="openR" data-id="{{item.id}}">
-      <view class="row"><text>{{item.property.name}} {{item.room.name}}</text><text class="tag {{item.overdue ? 'tag-danger' : ''}}">{{item.status}}</text></view>
-      <view class="muted">{{item.tenant.name}} · {{item.bill_month}}</view>
-      <view class="num">{{item.balance_text}}</view>
+    <view wx:if="{{!receivable.length}}" class="empty">当前筛选下没有租客账单</view>
+    <view class="bill-card" wx:for="{{receivable}}" wx:key="id" bindtap="openR" data-id="{{item.id}}">
+      <view class="row">
+        <view>
+          <view class="title">{{item.property_name}} {{item.room_name}}</view>
+          <view class="muted">{{item.tenant_name}}</view>
+        </view>
+        <text class="tag tag-info">{{item.bill_month}}</text>
+      </view>
+      <view class="row" style="margin-top:12rpx;">
+        <text class="tag {{item.tone === 'overdue' ? 'tag-danger' : item.tone === 'paid' ? 'tag-ok' : 'tag-warn'}}">{{item.status_label}}</text>
+        <text class="num">{{item.balance_text}}</text>
+      </view>
+      <view class="progress">
+        <view class="progress-bar {{item.tone}}" style="width: {{item.progress}}%;"></view>
+      </view>
+      <view class="muted">已收 {{item.paid_text}} / 合计 {{item.total_text}}</view>
+      <view class="grid-2" style="margin-top:16rpx;" wx:if="{{item.status !== 'paid'}}">
+        <view class="btn btn-ghost" catchtap="remind" data-id="{{item.id}}">微信催租</view>
+        <view class="btn btn-primary" catchtap="collect" data-id="{{item.id}}">登记收款</view>
+      </view>
     </view>
   </view>
+
   <view wx:if="{{tab === 'payable'}}">
-    <view class="card" wx:for="{{payable}}" wx:key="id" bindtap="openP" data-id="{{item.id}}">
-      <view class="row"><text>{{item.property.name}}</text><text>{{item.status}}</text></view>
-      <view class="muted">{{item.landlord.name}} · {{item.due_date}}</view>
-      <view class="num">{{item.balance_text}}</view>
+    <view wx:if="{{!payable.length}}" class="empty">当前筛选下没有应付账单</view>
+    <view class="bill-card" wx:for="{{payable}}" wx:key="id" bindtap="openP" data-id="{{item.id}}">
+      <view class="row">
+        <view>
+          <view class="title">{{item.property_name}}</view>
+          <view class="muted">{{item.landlord_name}} · {{item.due_date}}</view>
+        </view>
+        <text class="tag {{item.tone === 'overdue' ? 'tag-danger' : item.tone === 'paid' ? 'tag-ok' : 'tag-warn'}}">{{item.status_label}}</text>
+      </view>
+      <view class="num" style="margin-top:12rpx;">{{item.balance_text}}</view>
+      <view class="progress">
+        <view class="progress-bar {{item.tone}}" style="width: {{item.progress}}%;"></view>
+      </view>
+      <view class="btn btn-primary" style="margin-top:16rpx;" wx:if="{{item.status !== 'paid'}}" catchtap="pay" data-id="{{item.id}}">登记付款</view>
     </view>
   </view>
   <view class="bottom-bar"><view class="btn btn-ghost" bindtap="meter">去抄表</view></view>
+
+  <view class="voice-mask" wx:if="{{voice_open}}" bindtap="closeVoice">
+    <view class="voice-sheet" catchtap="noop">
+      <view class="title">语音记收款</view>
+      <view class="muted" style="margin:8rpx 0 16rpx;">{{voice_hint}}</view>
+      <input class="input" placeholder="例如：周全收款 2000" value="{{voice_text}}" bindinput="onVoiceInput" />
+      <view style="margin-top:16rpx;">
+        <text class="chip" wx:for="{{demo_phrases}}" wx:key="*this" data-text="{{item}}" bindtap="useVoicePhrase">{{item}}</text>
+      </view>
+      <view class="btn btn-ghost" bindtap="tryVoiceMic">尝试语音输入</view>
+      <view wx:if="{{voice_preview}}" class="voice-preview">
+        <view class="title">{{voice_preview.ok ? '请确认收款' : '未能匹配账单'}}</view>
+        <view class="muted" style="margin-top:8rpx;">{{voice_preview.message}}</view>
+        <view wx:for="{{voice_preview.lines}}" wx:key="*this" class="muted" style="margin-top:6rpx;">{{item}}</view>
+        <view wx:if="{{voice_preview.warn}}" class="tag tag-warn" style="margin-top:12rpx;">{{voice_preview.warn}}</view>
+      </view>
+      <view wx:if="{{voice_choices.length}}" style="margin-top:12rpx;">
+        <view class="card" wx:for="{{voice_choices}}" wx:key="id" data-id="{{item.id}}" bindtap="pickVoiceBill" style="margin-bottom:12rpx;">
+          <view class="title">{{item.title}}</view>
+          <view class="muted">{{item.tenant_name}} · 待收 {{item.balance_text}}</view>
+        </view>
+      </view>
+      <view class="grid-2" style="margin-top:16rpx;">
+        <view class="btn btn-ghost" bindtap="closeVoice">取消</view>
+        <view class="btn btn-primary" bindtap="confirmVoiceCollect">去确认收款</view>
+      </view>
+    </view>
+  </view>
 </view>
+
+<pet-assistant />

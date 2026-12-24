@@ -71,11 +71,15 @@ function list(name, options) {
       });
 }
 
-function get(name, id) {
+function get(name, id, options) {
   if (!id) return null;
+  const includeDeleted = !!(options && options.includeDeleted);
   const rows = readRaw(name);
   for (let i = 0; i < rows.length; i++) {
-    if (rows[i].id === id) return rows[i];
+    if (rows[i].id === id) {
+      if (!includeDeleted && rows[i].is_deleted) return null;
+      return rows[i];
+    }
   }
   return null;
 }

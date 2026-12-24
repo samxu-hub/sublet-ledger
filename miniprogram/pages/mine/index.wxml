@@ -1,11 +1,46 @@
-<view class="page">
-  <view class="card">
-    <view class="title">我的账本</view>
-    <view class="muted">最近备份：{{last_backup_at || '尚未备份'}}</view>
-    <view class="muted" wx:if="{{demo_mode}}">当前为模拟演示数据</view>
+<view class="page page-tab">
+  <view class="card" style="background:linear-gradient(135deg,#1677ff 0%,#2f8cff 100%); color:#fff;">
+    <view class="title" style="color:#fff;">我的账本</view>
+    <view style="opacity:.9; margin-top:8rpx;">最近备份：{{last_backup_at || '尚未备份'}}</view>
+    <view wx:if="{{demo_mode}}" style="opacity:.9;">当前为模拟演示数据</view>
+    <view class="hero-metrics" style="margin-top:20rpx;">
+      <view class="hero-metric"><text class="k">房源</text><text class="v">{{property_count}}</text></view>
+      <view class="hero-metric"><text class="k">房间</text><text class="v">{{room_count}}</text></view>
+      <view class="hero-metric"><text class="k">未结账单</text><text class="v">{{unpaid_count}}</text></view>
+    </view>
   </view>
-  <view class="btn btn-primary" bindtap="stats">利润统计</view>
-  <view class="btn btn-primary" style="margin-top:16rpx;" bindtap="backup">备份、恢复与批量导入</view>
-  <view class="btn btn-ghost" style="margin-top:16rpx;" bindtap="exportCsv">导出 CSV</view>
-  <view class="btn btn-ghost" style="margin-top:16rpx;" bindtap="settings">设置</view>
+  <view class="list-group">
+    <view class="list-cell" bindtap="stats">
+      <view class="cell-icon qi-purple">利</view>
+      <view class="cell-main"><view class="title">利润统计</view><view class="muted">现金流与摊销毛利</view></view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="list-cell" bindtap="backup">
+      <view class="cell-icon qi-blue">备</view>
+      <view class="cell-main"><view class="title">备份、恢复与批量导入</view><view class="muted">JSON 备份 · CSV 导入</view></view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="list-cell" bindtap="exportCsv">
+      <view class="cell-icon qi-cyan">导</view>
+      <view class="cell-main"><view class="title">导出 CSV</view><view class="muted">账单与房源表格</view></view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="list-cell" bindtap="settings">
+      <view class="cell-icon qi-orange">设</view>
+      <view class="cell-main"><view class="title">设置</view><view class="muted">提醒天数与催租结尾句</view></view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="list-cell" bindtap="voiceSettings">
+      <view class="cell-icon qi-blue">语</view>
+      <view class="cell-main"><view class="title">语音功能设置</view><view class="muted">免费口令抄表与收款</view></view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="list-cell" bindtap="syncSettings">
+      <view class="cell-icon qi-cyan">云</view>
+      <view class="cell-main"><view class="title">云同步与线路设置</view><view class="muted">国内/海外双线，默认仍是本地账本</view></view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
 </view>
+
+<pet-assistant />

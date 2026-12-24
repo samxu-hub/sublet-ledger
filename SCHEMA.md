@@ -1,6 +1,6 @@
 # 本地数据表结构（SCHEMA）
 
-> 文档版本：v0.2.1  
+> 文档版本：v0.6.1  
 > `schema_version`：`1.0.0`  
 > 存储形态：微信小程序本地 Storage，按集合分 key；全量备份为单一 JSON  
 > 金额：除特别说明外，一律为整数，单位「分」  
@@ -828,6 +828,33 @@ amortized_profit = accrual_income
 | `default_payment_day` | integer | 默认收租日，默认 1 |
 | `remind_footer_text` | string | 催租文本结尾句 |
 | `whole_unit_room_name` | string | 默认「整套」 |
+| `voice_enabled` | boolean | 是否开启语音快捷录入，默认 `true` |
+| `voice_lang` | string | `zh-CN` / `zh-TW` / `en-US` / `ja-JP`，默认 `zh-CN` |
+| `voice_engine` | string | `wechat_system_free`（默认免费）或 `cloud_ai_reserved`（二期预留，不发起网络请求） |
+| `voice_confirm_vibrate` | boolean | 解析成功时震动并二次确认，默认 `true` |
+| `sync_enabled` | boolean | 是否开启云端多端共享，默认 `false` |
+| `provider` | string | `wxcloud`（默认，微信云开发）或 `http`（Cloudflare / HTTP 双线） |
+| `wxCloudEnvId` | string | 微信云环境 ID，默认 `your-cloud-env-id` |
+| `wxCloudFunctionName` | string | 云函数名，默认 `syncLedger` |
+| `sync_mode` | string | `auto` / `domestic_only` / `overseas_only`，默认 `auto` |
+| `sync_domestic_url` | string | 国内线路，默认空 |
+| `sync_overseas_url` | string | 海外线路，默认 `https://api.sublog.cloud` |
+| `sync_workspace_id` | string | 工作区 ID，默认 `demo-family-space` |
+| `sync_token` | string | 同步口令，只存本机；导出 JSON 备份时清空 |
+| `sync_last_at` | string | 上次成功同步的服务端时间 |
+| `sync_last_endpoint` | string | 上次成功线路地址 |
+| `sync_last_route_label` | string | 上次成功线路名称 |
+
+v0.3.1 / v0.4.0 / v0.5.0 / v0.5.1 备份若缺少语音、同步或通道字段，导入后自动补默认值。导出备份不包含同步口令明文；导入时强制校验 `checksum`。切换 `sync_workspace_id`、`provider`、`sync_mode` 或线路地址后，`sync_last_at` 自动重置。
+
+微信云开发集合（v0.6.1，不在小程序本地 Storage 内）：
+
+| 集合 | 用途 | 关键字段 |
+| --- | --- | --- |
+| `sublet_sync_workspaces` | 首次推送时锁定工作区口令哈希 | `workspace_id`，`tokenHash`（SHA-256） |
+| `sublet_sync_records` | 文字/数字同步记录 | `workspace_id`，`table_name`，`record_id`，`updated_at`，`is_deleted`，`payload_json`，`server_updated_at` |
+
+集合权限须为「仅管理端可读写」。云函数 `syncLedger` 提供 `health` / `push` / `pull`，安全规则与 v0.5.1 `cloud-worker` 一致：`workspace_id` 正则、24 项实体白名单、超过服务器时间 24 小时的 `updated_at` 钳位到服务器时间、按 UTF-8 字节计算大小上限、`server_updated_at >= since` 分页拉取并返回 `has_more` / `next_since` / `next_skip`、剥离照片字段、`tokenHash` 以 `crypto.timingSafeEqual` 比较。
 
 ### 9.3 `schema_migrations`
 

@@ -158,7 +158,9 @@ function generateMonthlyBill(contractId, monthStr, rentOverrideFen) {
 
     alive(snapshot.utility_allocation_items)
       .filter(function (item) {
-        return item.room_id === contract.room_id && !item.receivable_bill_id && !item.settled_in_move_out;
+        return item.room_id === contract.room_id &&
+          (!item.receivable_contract_id || item.receivable_contract_id === contract.id) &&
+          !item.receivable_bill_id && !item.settled_in_move_out;
       })
       .forEach(function (item, index) {
         db.upsert('receivable_bill_items', {
@@ -187,6 +189,10 @@ function collectPayment(input) {
   if (amount < 0 || waive < 0) throw new Error('收款金额和抹零金额不能为负数');
   if (amount + waive <= 0) throw new Error('请填写收款金额或抹零金额');
   if (waive > 0 && !String(input.notes || '').trim()) throw new Error('抹零时请填写备注');
+  const balance = Math.max(0, billBalance(bill));
+  if (!input.allow_overpay && balance > 0 && amount + waive > balance) {
+    throw new Error('收款与抹零合计超过待收余额，请核对金额');
+  }
   const purpose = bill.bill_type === 'deposit' ? 'tenant_deposit' : input.purpose || 'bill';
   db.upsert('payment_records', {
     receivable_bill_id: bill.id,
@@ -210,6 +216,10 @@ function payPayable(input) {
   if (bill.status === 'paid') throw new Error('该应付账单已付清');
   const amount = Number(input.amount_fen) || 0;
   if (amount <= 0) throw new Error('请填写大于 0 的付款金额');
+  const payBal = Math.max(0, (Number(bill.amount_fen) || 0) - (Number(bill.paid_amount_fen) || 0));
+  if (!input.allow_overpay && payBal > 0 && amount > payBal) {
+    throw new Error('付款金额超过待付余额，请核对金额');
+  }
   db.upsert('payable_payment_records', {
     payable_bill_id: bill.id,
     property_id: bill.property_id,
